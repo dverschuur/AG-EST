@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sec01:ag-est:1.0:response_envelope",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/completed"
+    },
+    {
+      "$ref": "#/$defs/needs_info"
+    },
+    {
+      "$ref": "#/$defs/failed"
+    }
+  ],
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "source",
+        "ref",
+        "fact_ids"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        },
+        "ref": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        },
+        "fact_ids": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/ids"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "TIMEOUT",
+            "INVALID_INPUT",
+            "DATA_NOT_FOUND",
+            "LLM_ERROR",
+            "EXTERNAL_API_ERROR"
+          ]
+        },
+        "message": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "contract_version",
+        "execution_id",
+        "agent_id",
+        "status",
+        "output",
+        "data_sources",
+        "warnings",
+        "error",
+        "started_at",
+        "finished_at"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "1.0"
+        },
+        "execution_id": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        },
+        "agent_id": {
+          "const": "AG-EST"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "needs_info",
+            "failed"
+          ]
+        },
+        "output": {},
+        "data_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+          }
+        },
+        "error": {},
+        "started_at": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/time"
+        },
+        "finished_at": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "completed": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "properties": {
+        "status": {
+          "const": "completed"
+        },
+        "error": {
+          "type": "null"
+        },
+        "data_sources": {
+          "minItems": 1
+        },
+        "output": {
+          "$ref": "urn:sec01:ag-est:1.0:brief_output"
+        }
+      }
+    },
+    "needs_info": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "properties": {
+        "status": {
+          "const": "needs_info"
+        },
+        "error": {
+          "type": "null"
+        },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "missing_info"
+          ],
+          "properties": {
+            "missing_info": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "failed": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "properties": {
+        "status": {
+          "const": "failed"
+        },
+        "output": {
+          "type": "null"
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      }
+    }
+  }
+}

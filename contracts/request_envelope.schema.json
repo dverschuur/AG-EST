@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sec01:ag-est:1.0:request_envelope",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "execution_id",
+    "step",
+    "iteration",
+    "agent_id",
+    "business_profile_id",
+    "user_request",
+    "input",
+    "sent_at"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0"
+    },
+    "execution_id": {
+      "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "agent_id": {
+      "const": "AG-EST"
+    },
+    "business_profile_id": {
+      "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+    },
+    "user_request": {
+      "type": "string"
+    },
+    "sent_at": {
+      "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/time"
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "context_pack",
+        "hallazgos"
+      ],
+      "properties": {
+        "context_pack": {
+          "$ref": "urn:sec01:ag-est:1.0:context_pack"
+        },
+        "hallazgos": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+              },
+              {
+                "type": "object",
+                "minProperties": 1
+              }
+            ]
+          },
+          "$comment": "TODO_A2_CONTRACT AG-ORQ/AG-AUD: confirmar ejemplos legibles de corrección sin imponer el esquema interno del Auditor."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "if": {
+    "properties": {
+      "iteration": {
+        "const": 1
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "input": {
+        "properties": {
+          "hallazgos": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "input": {
+        "properties": {
+          "hallazgos": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

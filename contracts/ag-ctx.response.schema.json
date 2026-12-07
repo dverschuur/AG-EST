@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sec01-equipo02/ag-ctx/response.schema.json",
+  "title": "AG-CTX · Respuesta al Orquestador (contrato v1.0)",
+  "description": "Campos obligatorios = mínimo del enunciado (Secc. 6 y 7). Los demás son ampliaciones opcionales (ficha, Secc. 2.1).",
+  "type": "object",
+  "required": ["contract_version", "execution_id", "agent_id", "status", "output", "data_sources", "warnings", "error", "started_at", "finished_at"],
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "execution_id": { "type": "string", "minLength": 1 },
+    "agent_id": { "const": "AG-CTX" },
+    "status": { "enum": ["completed", "needs_info", "failed"] },
+    "output": { "type": ["object", "null"] },
+    "data_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "ref"],
+        "properties": { "source": { "type": "string" }, "ref": { "type": "string" } }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "error": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["code", "message", "retryable"],
+          "properties": {
+            "code": { "enum": ["TIMEOUT", "INVALID_INPUT", "DATA_NOT_FOUND", "LLM_ERROR", "EXTERNAL_API_ERROR"] },
+            "message": { "type": "string" },
+            "retryable": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "started_at": { "type": "string", "format": "date-time" },
+    "finished_at": { "type": "string", "format": "date-time" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "failed" } } },
+      "then": { "properties": { "error": { "type": "object" }, "output": { "type": "null" } } },
+      "else": {
+        "properties": {
+          "error": { "type": "null" },
+          "output": {
+            "type": "object",
+            "required": ["context_pack"],
+            "properties": { "context_pack": { "$ref": "#/$defs/context_pack" } }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "fecha": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}" },
+    "fact": {
+      "type": "object",
+      "required": ["id", "texto", "fuente", "vigencia"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^F-[A-Z]+-[A-Za-z0-9-]+$" },
+        "texto": { "type": "string", "minLength": 1 },
+        "fuente": {
+          "type": "object",
+          "required": ["tabla", "ref"],
+          "properties": { "tabla": { "type": "string" }, "ref": { "type": "string" }, "campo": { "type": "string" } }
+        },
+        "vigencia": {
+          "type": "object",
+          "required": ["desde", "hasta"],
+          "properties": { "desde": { "$ref": "#/$defs/fecha" }, "hasta": { "$ref": "#/$defs/fecha" } }
+        },
+        "tipo": { "type": "string" },
+        "unidad": { "type": "string" }
+      }
+    },
+    "gap": {
+      "type": "object",
+      "required": ["codigo", "detalle", "bloqueante"],
+      "properties": {
+        "codigo": { "type": "string" },
+        "detalle": { "type": "string" },
+        "campo": { "type": "string" },
+        "bloqueante": { "type": "boolean" }
+      }
+    },
+    "context_pack": {
+      "type": "object",
+      "required": ["empresa", "industria", "objetivos", "items_foco", "promociones_vigentes", "audiencia", "tono", "restricciones", "facts", "gaps"],
+      "properties": {
+        "empresa": { "type": "object", "required": ["nombre"] },
+        "industria": { "type": "string", "minLength": 1 },
+        "objetivos": { "type": "array", "items": { "type": "object", "required": ["texto"] } },
+        "items_foco": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["item_id", "nombre", "disponible", "fact_ids"],
+            "properties": { "disponible": { "const": true }, "fact_ids": { "type": "array", "items": { "type": "string" } } }
+          }
+        },
+        "promociones_vigentes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["promo_id", "descripcion", "vigente_desde", "vigente_hasta", "fact_ids"],
+            "properties": { "fact_ids": { "type": "array", "items": { "type": "string" } } }
+          }
+        },
+        "audiencia": { "type": "array" },
+        "tono": { "type": ["object", "null"] },
+        "restricciones": {
+          "type": "object",
+          "properties": {
+            "no_vigentes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["ref", "motivo"],
+                "properties": { "motivo": { "enum": ["VENCIDA", "FUTURA", "INACTIVA", "SIN_DISPONIBILIDAD", "NO_PUBLICABLE"] } }
+              }
+            }
+          }
+        },
+        "facts": { "type": "array", "items": { "$ref": "#/$defs/fact" } },
+        "gaps": { "type": "array", "items": { "$ref": "#/$defs/gap" } },
+        "identidad_visual": { "type": ["object", "null"] },
+        "calendario": { "type": "array" },
+        "business_profile_id": { "type": "string" },
+        "profile_version": { "type": "string" },
+        "fecha_referencia": { "$ref": "#/$defs/fecha" },
+        "interpretacion_solicitud": { "type": "object" }
+      }
+    }
+  }
+}

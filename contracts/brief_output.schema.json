@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sec01:ag-est:1.0:brief_output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ideas",
+    "idea_seleccionada",
+    "justificacion_estrategica",
+    "brief"
+  ],
+  "properties": {
+    "ideas": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "$ref": "#/$defs/idea"
+      }
+    },
+    "idea_seleccionada": {
+      "$ref": "#/$defs/idea"
+    },
+    "justificacion_estrategica": {
+      "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+    },
+    "brief": {
+      "$ref": "#/$defs/brief"
+    }
+  },
+  "$defs": {
+    "idea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "titulo",
+        "objetivo",
+        "audiencia",
+        "formato",
+        "puntaje",
+        "fact_ids"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "I1",
+            "I2",
+            "I3"
+          ]
+        },
+        "titulo": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        },
+        "objetivo": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        },
+        "audiencia": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        },
+        "formato": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/format"
+        },
+        "puntaje": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "fact_ids": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/used_ids"
+        }
+      }
+    },
+    "brief": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tipo_pieza",
+        "formato",
+        "mensaje_clave",
+        "cta",
+        "tono",
+        "restricciones",
+        "fact_ids"
+      ],
+      "properties": {
+        "tipo_pieza": {
+          "const": "imagen_unica"
+        },
+        "formato": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/format"
+        },
+        "mensaje_clave": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        },
+        "cta": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        },
+        "tono": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "restricciones": {
+          "type": "object"
+        },
+        "fact_ids": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/used_ids"
+        }
+      },
+      "$comment": "TODO_A2_CONTRACT AG-BOR: ratificar formato, tono, restricciones y fact_ids consumidos en el brief de imagen única."
+    }
+  }
+}

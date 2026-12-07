@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sec01:ag-est:1.0",
+  "$defs": {
+    "request": { "$ref": "urn:sec01:ag-est:1.0:request_envelope" },
+    "completed": { "$ref": "urn:sec01:ag-est:1.0:response_envelope#/$defs/completed" },
+    "needs_info": { "$ref": "urn:sec01:ag-est:1.0:response_envelope#/$defs/needs_info" },
+    "failed": { "$ref": "urn:sec01:ag-est:1.0:response_envelope#/$defs/failed" },
+    "response": { "$ref": "urn:sec01:ag-est:1.0:response_envelope" }
+  }
+}

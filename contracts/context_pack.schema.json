@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sec01:ag-est:1.0:context_pack",
+  "$comment": "TODO_A2_CONTRACT AG-CTX: ratificar límites nulos de vigencia y las extensiones opcionales de perfil, objetivo y audiencia con el productor.",
+  "allOf": [
+    {
+      "$ref": "https://sec01-equipo02/ag-ctx/response.schema.json#/$defs/context_pack"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "empresa": {
+      "type": "object",
+      "properties": {
+        "nombre": {
+          "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+        }
+      }
+    },
+    "objetivos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "texto": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+          },
+          "objetivo_id": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+          },
+          "fact_ids": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/ids"
+          },
+          "prioridad": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "audiencia": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "audiencia_id": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+          },
+          "nombre": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+          },
+          "intereses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "necesidades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "items_foco": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+          },
+          "nombre": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+          }
+        }
+      }
+    },
+    "promociones_vigentes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "promo_id": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+          },
+          "descripcion": {
+            "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "vigente_hasta": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fuente": {
+            "type": "object",
+            "properties": {
+              "tabla": {
+                "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+              },
+              "ref": {
+                "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+              }
+            }
+          },
+          "vigencia": {
+            "type": "object",
+            "properties": {
+              "desde": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "hasta": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              }
+            }
+          }
+        }
+      }
+    },
+    "fecha_referencia": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "restricciones": {
+      "type": "object",
+      "properties": {
+        "no_vigentes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "$ref": "urn:sec01:ag-est:1.0:shared#/$defs/text"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

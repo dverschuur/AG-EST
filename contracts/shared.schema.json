@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sec01:ag-est:1.0:shared",
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "-04:00$"
+    },
+    "ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "used_ids": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/ids"
+        },
+        {
+          "minItems": 1
+        }
+      ]
+    },
+    "format": {
+      "enum": [
+        "1:1",
+        "4:5"
+      ]
+    }
+  }
+}
