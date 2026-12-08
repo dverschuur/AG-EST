@@ -1,0 +1,381 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "A2-EST-001",
+  "step": 2,
+  "iteration": 2,
+  "agent_id": "AG-EST",
+  "business_profile_id": "BP-001",
+  "user_request": "Crea una imagen 4:5 para dar a conocer el conjunto deportivo DryMove a clientes frecuentes.",
+  "input": {
+    "context_pack": {
+      "gaps": [
+        {
+          "campo": "identidad_visual",
+          "codigo": "PERFIL_INCOMPLETO",
+          "detalle": "Sin logo_url (AG-BOR no podrá incluir el logo)",
+          "bloqueante": false
+        }
+      ],
+      "tono": {
+        "tono": "Cercano, optimista y claro",
+        "estilo": "Tutea al cliente. Frases cortas. Español neutro con giros venezolanos suaves. Primero el beneficio, después el dato.",
+        "hashtags_marca": [
+          "#RetailVenture",
+          "#CompraInteligenteRV"
+        ],
+        "politica_emojis": "Máximo 3 emojis por publicación; ninguno en el precio.",
+        "palabras_prohibidas": [
+          "el mejor del mercado",
+          "el más barato",
+          "garantizado",
+          "gratis",
+          "último día",
+          "oferta irrepetible"
+        ],
+        "palabras_obligatorias": [
+          "RetailVenture"
+        ]
+      },
+      "facts": [
+        {
+          "id": "F-OBJ-01",
+          "tipo": "objetivo",
+          "texto": "Objetivo comercial vigente (prioridad 1): Recuperar la conversión de las campañas de marketing",
+          "fuente": {
+            "ref": "EST-2026-T4",
+            "campo": "objetivos.OBJ-01",
+            "tabla": "estrategia"
+          },
+          "vigencia": {
+            "desde": "2026-11-01",
+            "hasta": "2027-03-31"
+          }
+        },
+        {
+          "id": "F-OBJ-02",
+          "tipo": "objetivo",
+          "texto": "Objetivo comercial vigente (prioridad 2): Reactivar a los clientes recurrentes en riesgo de dejar de comprar",
+          "fuente": {
+            "ref": "EST-2026-T4",
+            "campo": "objetivos.OBJ-02",
+            "tabla": "estrategia"
+          },
+          "vigencia": {
+            "desde": "2026-11-01",
+            "hasta": "2027-03-31"
+          }
+        },
+        {
+          "id": "F-OBJ-03",
+          "tipo": "objetivo",
+          "texto": "Objetivo comercial vigente (prioridad 3): Proteger el margen: descuentos solo en promociones planificadas y nunca por debajo del costo",
+          "fuente": {
+            "ref": "EST-2026-T4",
+            "campo": "objetivos.OBJ-03",
+            "tabla": "estrategia"
+          },
+          "vigencia": {
+            "desde": "2026-11-01",
+            "hasta": "2027-03-31"
+          }
+        },
+        {
+          "id": "F-OBJ-04",
+          "tipo": "objetivo",
+          "texto": "Objetivo comercial vigente (prioridad 4): Reducir las devoluciones de Ropa con información clara de tallas",
+          "fuente": {
+            "ref": "EST-2026-T4",
+            "campo": "objetivos.OBJ-04",
+            "tabla": "estrategia"
+          },
+          "vigencia": {
+            "desde": "2026-11-01",
+            "hasta": "2027-03-31"
+          }
+        },
+        {
+          "id": "F-PROMO-003-VALOR",
+          "tipo": "descuento",
+          "texto": "La promoción \"Liquidación de ropa deportiva\" ofrece 20% de descuento.",
+          "valor": 20,
+          "fuente": {
+            "ref": "PROMO-003",
+            "campo": "valor",
+            "tabla": "promocion"
+          },
+          "unidad": "%",
+          "vigencia": {
+            "desde": "2026-11-10",
+            "hasta": "2026-11-14"
+          }
+        },
+        {
+          "id": "F-PROMO-003-VIGENCIA",
+          "tipo": "vigencia",
+          "texto": "La promoción \"Liquidación de ropa deportiva\" es válida del 10/11/2026 al 14/11/2026.",
+          "valor": {
+            "desde": "2026-11-10",
+            "hasta": "2026-11-14"
+          },
+          "fuente": {
+            "ref": "PROMO-003",
+            "campo": "vigente_desde,vigente_hasta",
+            "tabla": "promocion"
+          },
+          "vigencia": {
+            "desde": "2026-11-10",
+            "hasta": "2026-11-14"
+          }
+        },
+        {
+          "id": "F-PROMO-003-ALCANCE",
+          "tipo": "alcance",
+          "texto": "La promoción \"Liquidación de ropa deportiva\" aplica a: la subcategoría Ropa deportiva.",
+          "valor": [
+            "subcategoria:Ropa_deportiva"
+          ],
+          "fuente": {
+            "ref": "PROMO-003",
+            "campo": "alcance",
+            "tabla": "promocion_alcance"
+          },
+          "vigencia": {
+            "desde": "2026-11-10",
+            "hasta": "2026-11-14"
+          }
+        },
+        {
+          "id": "F-ITEM-PRD0254-PRECIO",
+          "tipo": "precio",
+          "texto": "El precio de Conjunto deportivo DryMove es 186.35 USD.",
+          "valor": 186.35,
+          "fuente": {
+            "ref": "PRD0254",
+            "campo": "precio",
+            "tabla": "item_catalogo"
+          },
+          "unidad": "USD",
+          "vigencia": {
+            "desde": "2026-11-11",
+            "hasta": "2026-11-11"
+          }
+        },
+        {
+          "id": "F-ITEM-PRD0254-DISPONIBLE",
+          "tipo": "disponibilidad",
+          "texto": "Conjunto deportivo DryMove está disponible.",
+          "valor": true,
+          "fuente": {
+            "ref": "PRD0254",
+            "campo": "disponible",
+            "tabla": "item_catalogo"
+          },
+          "vigencia": {
+            "desde": "2026-11-11",
+            "hasta": "2026-11-11"
+          }
+        }
+      ],
+      "empresa": {
+        "pais": "Venezuela",
+        "moneda": "USD",
+        "nombre": "RetailVenture C.A.",
+        "mercado": "8 ciudades: Caracas, Maracaibo, Valencia, Barquisimeto, Mérida, Puerto La Cruz, Maturín y San Cristóbal",
+        "canales_venta": [
+          "tienda_fisica",
+          "online",
+          "app_movil"
+        ],
+        "propuesta_valor": "Cadena venezolana con 12 años que reúne en un solo lugar tecnología, moda, deporte, belleza, hogar y alimentos, en tienda física, online y app."
+      },
+      "audiencia": [
+        {
+          "nombre": "Frecuente",
+          "canales": [
+            "instagram",
+            "app_movil"
+          ],
+          "intereses": [
+            "ofertas de temporada",
+            "hogar",
+            "moda"
+          ],
+          "descripcion": "Clientes que compran con regularidad.",
+          "necesidades": [
+            "buena relación calidad-precio",
+            "variedad"
+          ],
+          "audiencia_id": "AUD-FRECUENTE"
+        },
+        {
+          "nombre": "Premium",
+          "canales": [
+            "instagram",
+            "app_movil",
+            "email"
+          ],
+          "intereses": [
+            "tecnología",
+            "novedades",
+            "experiencias exclusivas"
+          ],
+          "descripcion": "Clientes de mayor gasto y fidelidad.",
+          "necesidades": [
+            "atención preferente",
+            "acceso anticipado"
+          ],
+          "audiencia_id": "AUD-PREMIUM"
+        }
+      ],
+      "industria": "Retail multicategoría",
+      "objetivos": [
+        {
+          "texto": "Recuperar la conversión de las campañas de marketing",
+          "fact_ids": [
+            "F-OBJ-01"
+          ],
+          "prioridad": 1,
+          "objetivo_id": "OBJ-01"
+        },
+        {
+          "texto": "Reactivar a los clientes recurrentes en riesgo de dejar de comprar",
+          "fact_ids": [
+            "F-OBJ-02"
+          ],
+          "prioridad": 2,
+          "objetivo_id": "OBJ-02"
+        },
+        {
+          "texto": "Proteger el margen: descuentos solo en promociones planificadas y nunca por debajo del costo",
+          "fact_ids": [
+            "F-OBJ-03"
+          ],
+          "prioridad": 3,
+          "objetivo_id": "OBJ-03"
+        },
+        {
+          "texto": "Reducir las devoluciones de Ropa con información clara de tallas",
+          "fact_ids": [
+            "F-OBJ-04"
+          ],
+          "prioridad": 4,
+          "objetivo_id": "OBJ-04"
+        }
+      ],
+      "calendario": [
+        {
+          "desde": "2026-11-27",
+          "hasta": "2026-11-30",
+          "evento": "Black Friday",
+          "relevancia": "alta"
+        },
+        {
+          "desde": "2026-12-01",
+          "hasta": "2026-12-24",
+          "evento": "Temporada navideña",
+          "relevancia": "alta"
+        }
+      ],
+      "items_foco": [
+        {
+          "tipo": "producto",
+          "moneda": "USD",
+          "nombre": "Conjunto deportivo DryMove",
+          "precio": 186.35,
+          "item_id": "PRD0254",
+          "fact_ids": [
+            "F-ITEM-PRD0254-PRECIO",
+            "F-ITEM-PRD0254-DISPONIBLE"
+          ],
+          "atributos": {},
+          "categoria": "Deportes",
+          "disponible": true,
+          "relevancia": 3.5,
+          "subcategoria": "Ropa_deportiva",
+          "promociones_aplicables": [
+            "PROMO-003"
+          ]
+        }
+      ],
+      "restricciones": {
+        "no_vigentes": [
+          {
+            "ref": "PRD0259",
+            "motivo": "SIN_DISPONIBILIDAD",
+            "nombre": "Chaqueta cortavientos DryMove",
+            "detalle": "Ítem agotado o fuera de su periodo de disponibilidad"
+          }
+        ],
+        "advertencias_legales": [
+          "Toda promoción indica su vigencia y aplica hasta agotar existencias.",
+          "Imágenes referenciales."
+        ],
+        "restricciones_sector": [
+          "Vitaminas y suplementos: no prometer resultados de salud, curas ni beneficios médicos.",
+          "No mencionar costos, márgenes ni datos de clientes."
+        ],
+        "afirmaciones_prohibidas": [
+          "No afirmar que un producto o precio es el mejor o el más barato del mercado.",
+          "No anunciar precios, descuentos, fechas ni disponibilidad que no estén en el perfil."
+        ]
+      },
+      "profile_version": "1.1",
+      "fecha_referencia": "2026-11-11",
+      "identidad_visual": {
+        "paleta": {
+          "fondo": "#F7F4EE",
+          "texto": "#2E2E2E",
+          "primario": "#1B3A5C",
+          "secundario": "#F2A541"
+        },
+        "logo_url": null,
+        "uso_logo": "Logo en la esquina inferior derecha, sobre fondo claro, sin deformarlo ni cambiarle el color.",
+        "referencias": [
+          "Producto protagonista, con espacio libre para texto",
+          "Escenas de hogar y ciudad venezolanas"
+        ],
+        "estilo_imagen": "Fotografía de producto luminosa sobre fondos limpios; personas en situaciones cotidianas; sin filtros saturados."
+      },
+      "business_profile_id": "BP-001",
+      "promociones_vigentes": [
+        {
+          "tipo": "porcentaje",
+          "valor": 20,
+          "nombre": "Liquidación de ropa deportiva",
+          "canales": [
+            "tienda_fisica",
+            "online",
+            "app_movil"
+          ],
+          "aplica_a": [
+            "subcategoria:Ropa_deportiva"
+          ],
+          "fact_ids": [
+            "F-PROMO-003-VALOR",
+            "F-PROMO-003-VIGENCIA",
+            "F-PROMO-003-ALCANCE"
+          ],
+          "promo_id": "PROMO-003",
+          "condiciones": "Válida del 10/11/2026 al 14/11/2026 o hasta agotar existencias.",
+          "descripcion": "20% de descuento en ropa deportiva.",
+          "vigente_desde": "2026-11-10",
+          "vigente_hasta": "2026-11-14"
+        }
+      ],
+      "interpretacion_solicitud": {
+        "categorias": [],
+        "subcategorias": [
+          "Ropa_deportiva"
+        ],
+        "items": [],
+        "promociones": [],
+        "ventana": null,
+        "metodo": "mock"
+      }
+    },
+    "hallazgos": [
+      "Priorizar una ficha visual del producto para los clientes frecuentes."
+    ]
+  },
+  "sent_at": "2026-11-11T14:34:10-04:00"
+}

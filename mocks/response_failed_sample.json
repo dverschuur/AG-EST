@@ -1,0 +1,16 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "A2-EST-004",
+  "agent_id": "AG-EST",
+  "data_sources": [],
+  "warnings": [],
+  "started_at": "2026-11-11T14:32:11-04:00",
+  "finished_at": "2026-11-11T14:32:12-04:00",
+  "status": "failed",
+  "output": null,
+  "error": {
+    "code": "INVALID_INPUT",
+    "message": "El campo step es obligatorio.",
+    "retryable": false
+  }
+}
