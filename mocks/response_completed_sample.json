@@ -1,0 +1,157 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "A2-EST-001",
+  "agent_id": "AG-EST",
+  "data_sources": [
+    {
+      "source": "perfil_negocio.estrategia",
+      "ref": "EST-2026-T4",
+      "fact_ids": [
+        "F-OBJ-01"
+      ]
+    },
+    {
+      "source": "perfil_negocio.item_catalogo",
+      "ref": "PRD0254",
+      "fact_ids": [
+        "F-ITEM-PRD0254-DISPONIBLE"
+      ]
+    },
+    {
+      "source": "context_pack.audiencia",
+      "ref": "AUD-FRECUENTE",
+      "fact_ids": []
+    },
+    {
+      "source": "context_pack.tono",
+      "ref": "BP-001",
+      "fact_ids": []
+    },
+    {
+      "source": "context_pack.restricciones",
+      "ref": "BP-001",
+      "fact_ids": []
+    },
+    {
+      "source": "context_pack.gaps",
+      "ref": "BP-001",
+      "fact_ids": []
+    },
+    {
+      "source": "ag_est.rubrica",
+      "ref": "EST-R1",
+      "fact_ids": []
+    }
+  ],
+  "warnings": [
+    "Sin logo_url (AG-BOR no podrá incluir el logo)"
+  ],
+  "started_at": "2026-11-11T14:32:11-04:00",
+  "finished_at": "2026-11-11T14:32:12-04:00",
+  "status": "completed",
+  "output": {
+    "ideas": [
+      {
+        "id": "I1",
+        "titulo": "Pregunta sobre moda para clientes frecuentes",
+        "objetivo": "Recuperar la conversión de las campañas de marketing",
+        "audiencia": "Frecuente",
+        "formato": "4:5",
+        "puntaje": 100,
+        "fact_ids": [
+          "F-OBJ-01",
+          "F-ITEM-PRD0254-DISPONIBLE"
+        ]
+      },
+      {
+        "id": "I2",
+        "titulo": "Ficha visual del producto",
+        "objetivo": "Recuperar la conversión de las campañas de marketing",
+        "audiencia": "Frecuente",
+        "formato": "4:5",
+        "puntaje": 85,
+        "fact_ids": [
+          "F-OBJ-01",
+          "F-ITEM-PRD0254-DISPONIBLE"
+        ]
+      },
+      {
+        "id": "I3",
+        "titulo": "Invitación a consultar por el producto",
+        "objetivo": "Recuperar la conversión de las campañas de marketing",
+        "audiencia": "Frecuente",
+        "formato": "4:5",
+        "puntaje": 85,
+        "fact_ids": [
+          "F-OBJ-01",
+          "F-ITEM-PRD0254-DISPONIBLE"
+        ]
+      }
+    ],
+    "idea_seleccionada": {
+      "id": "I1",
+      "titulo": "Pregunta sobre moda para clientes frecuentes",
+      "objetivo": "Recuperar la conversión de las campañas de marketing",
+      "audiencia": "Frecuente",
+      "formato": "4:5",
+      "puntaje": 100,
+      "fact_ids": [
+        "F-OBJ-01",
+        "F-ITEM-PRD0254-DISPONIBLE"
+      ]
+    },
+    "justificacion_estrategica": "I1 conecta el interés en moda con el objetivo de conversión [F-OBJ-01] y usa disponibilidad respaldada [F-ITEM-PRD0254-DISPONIBLE].",
+    "brief": {
+      "tipo_pieza": "imagen_unica",
+      "formato": "4:5",
+      "mensaje_clave": "RetailVenture: Conjunto deportivo DryMove está disponible.",
+      "cta": "Consulta por el producto.",
+      "tono": {
+        "tono": "Cercano, optimista y claro",
+        "estilo": "Tutea al cliente. Frases cortas. Español neutro con giros venezolanos suaves. Primero el beneficio, después el dato.",
+        "hashtags_marca": [
+          "#RetailVenture",
+          "#CompraInteligenteRV"
+        ],
+        "politica_emojis": "Máximo 3 emojis por publicación; ninguno en el precio.",
+        "palabras_prohibidas": [
+          "el mejor del mercado",
+          "el más barato",
+          "garantizado",
+          "gratis",
+          "último día",
+          "oferta irrepetible"
+        ],
+        "palabras_obligatorias": [
+          "RetailVenture"
+        ]
+      },
+      "restricciones": {
+        "no_vigentes": [
+          {
+            "ref": "PRD0259",
+            "motivo": "SIN_DISPONIBILIDAD",
+            "nombre": "Chaqueta cortavientos DryMove",
+            "detalle": "Ítem agotado o fuera de su periodo de disponibilidad"
+          }
+        ],
+        "advertencias_legales": [
+          "Toda promoción indica su vigencia y aplica hasta agotar existencias.",
+          "Imágenes referenciales."
+        ],
+        "restricciones_sector": [
+          "Vitaminas y suplementos: no prometer resultados de salud, curas ni beneficios médicos.",
+          "No mencionar costos, márgenes ni datos de clientes."
+        ],
+        "afirmaciones_prohibidas": [
+          "No afirmar que un producto o precio es el mejor o el más barato del mercado.",
+          "No anunciar precios, descuentos, fechas ni disponibilidad que no estén en el perfil."
+        ]
+      },
+      "fact_ids": [
+        "F-ITEM-PRD0254-DISPONIBLE"
+      ]
+    }
+  },
+  "error": null
+}

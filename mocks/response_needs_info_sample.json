@@ -1,0 +1,16 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "A2-EST-003",
+  "agent_id": "AG-EST",
+  "data_sources": [],
+  "warnings": [],
+  "started_at": "2026-11-11T14:32:11-04:00",
+  "finished_at": "2026-11-11T14:32:12-04:00",
+  "status": "needs_info",
+  "output": {
+    "missing_info": [
+      "¿Qué tema o producto debe presentar la pieza y con qué objetivo?"
+    ]
+  },
+  "error": null
+}

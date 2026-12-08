@@ -1,0 +1,311 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "A2-EST-002",
+  "step": 2,
+  "iteration": 1,
+  "agent_id": "AG-EST",
+  "business_profile_id": "BP-002",
+  "user_request": "Quiero dar a conocer la limpieza dental a las familias.",
+  "input": {
+    "context_pack": {
+      "gaps": [
+        {
+          "campo": "identidad_visual",
+          "codigo": "PERFIL_INCOMPLETO",
+          "detalle": "Sin logo_url (AG-BOR no podrá incluir el logo)",
+          "bloqueante": false
+        }
+      ],
+      "tono": {
+        "tono": "Profesional, cálido y tranquilizador",
+        "estilo": "Trata al paciente de usted. Explica en palabras sencillas, sin tecnicismos ni alarmas.",
+        "hashtags_marca": [
+          "#ClinicaAurora",
+          "#SonrisaSana"
+        ],
+        "politica_emojis": "Máximo 2 emojis; nunca en temas de tratamiento.",
+        "palabras_prohibidas": [
+          "sin dolor",
+          "resultados garantizados",
+          "el mejor dentista",
+          "100% seguro",
+          "milagro"
+        ],
+        "palabras_obligatorias": [
+          "Clínica Aurora"
+        ]
+      },
+      "facts": [
+        {
+          "id": "F-OBJ-01",
+          "tipo": "objetivo",
+          "texto": "Objetivo comercial vigente (prioridad 1): Aumentar las citas de prevención (limpieza y control infantil)",
+          "fuente": {
+            "ref": "EST-2026-T4",
+            "campo": "objetivos.OBJ-01",
+            "tabla": "estrategia"
+          },
+          "vigencia": {
+            "desde": "2026-11-01",
+            "hasta": "2027-03-31"
+          }
+        },
+        {
+          "id": "F-OBJ-02",
+          "tipo": "objetivo",
+          "texto": "Objetivo comercial vigente (prioridad 2): Dar a conocer los tratamientos estéticos con información clara y sin promesas de resultados",
+          "fuente": {
+            "ref": "EST-2026-T4",
+            "campo": "objetivos.OBJ-02",
+            "tabla": "estrategia"
+          },
+          "vigencia": {
+            "desde": "2026-11-01",
+            "hasta": "2027-03-31"
+          }
+        },
+        {
+          "id": "F-PROMO-001-VALOR",
+          "tipo": "descuento",
+          "texto": "La promoción \"Mes de la prevención\" ofrece 15% de descuento.",
+          "valor": 15,
+          "fuente": {
+            "ref": "PROMO-001",
+            "campo": "valor",
+            "tabla": "promocion"
+          },
+          "unidad": "%",
+          "vigencia": {
+            "desde": "2026-11-06",
+            "hasta": "2026-11-21"
+          }
+        },
+        {
+          "id": "F-PROMO-001-VIGENCIA",
+          "tipo": "vigencia",
+          "texto": "La promoción \"Mes de la prevención\" es válida del 06/11/2026 al 21/11/2026.",
+          "valor": {
+            "desde": "2026-11-06",
+            "hasta": "2026-11-21"
+          },
+          "fuente": {
+            "ref": "PROMO-001",
+            "campo": "vigente_desde,vigente_hasta",
+            "tabla": "promocion"
+          },
+          "vigencia": {
+            "desde": "2026-11-06",
+            "hasta": "2026-11-21"
+          }
+        },
+        {
+          "id": "F-PROMO-001-ALCANCE",
+          "tipo": "alcance",
+          "texto": "La promoción \"Mes de la prevención\" aplica a: el ítem Limpieza dental profesional.",
+          "valor": [
+            "item:SRV-001"
+          ],
+          "fuente": {
+            "ref": "PROMO-001",
+            "campo": "alcance",
+            "tabla": "promocion_alcance"
+          },
+          "vigencia": {
+            "desde": "2026-11-06",
+            "hasta": "2026-11-21"
+          }
+        },
+        {
+          "id": "F-ITEM-SRV-001-PRECIO",
+          "tipo": "precio",
+          "texto": "El precio de Limpieza dental profesional es 35.00 USD.",
+          "valor": 35,
+          "fuente": {
+            "ref": "SRV-001",
+            "campo": "precio",
+            "tabla": "item_catalogo"
+          },
+          "unidad": "USD",
+          "vigencia": {
+            "desde": "2026-11-11",
+            "hasta": "2026-11-11"
+          }
+        },
+        {
+          "id": "F-ITEM-SRV-001-DISPONIBLE",
+          "tipo": "disponibilidad",
+          "texto": "Limpieza dental profesional está disponible.",
+          "valor": true,
+          "fuente": {
+            "ref": "SRV-001",
+            "campo": "disponible",
+            "tabla": "item_catalogo"
+          },
+          "vigencia": {
+            "desde": "2026-11-11",
+            "hasta": "2026-11-11"
+          }
+        }
+      ],
+      "empresa": {
+        "pais": "Venezuela",
+        "moneda": "USD",
+        "nombre": "Clínica Odontológica Aurora",
+        "mercado": "Caracas (una sede)",
+        "canales_venta": [
+          "consultorio",
+          "whatsapp",
+          "instagram"
+        ],
+        "propuesta_valor": "Atención odontológica para toda la familia, con citas puntuales y explicaciones claras de cada tratamiento."
+      },
+      "audiencia": [
+        {
+          "nombre": "Familias con niños",
+          "canales": [
+            "instagram",
+            "whatsapp"
+          ],
+          "intereses": [
+            "prevención",
+            "odontopediatría"
+          ],
+          "descripcion": "Padres y madres que buscan control dental para sus hijos.",
+          "necesidades": [
+            "citas en horario escolar compatible",
+            "trato amable con niños"
+          ],
+          "audiencia_id": "AUD-FAMILIAS"
+        },
+        {
+          "nombre": "Adultos jóvenes",
+          "canales": [
+            "instagram"
+          ],
+          "intereses": [
+            "estética dental",
+            "blanqueamiento",
+            "ortodoncia"
+          ],
+          "descripcion": "Adultos que quieren mejorar la estética de su sonrisa.",
+          "necesidades": [
+            "precios claros",
+            "pocas visitas"
+          ],
+          "audiencia_id": "AUD-ADULTOS"
+        }
+      ],
+      "industria": "Salud — odontología",
+      "objetivos": [
+        {
+          "texto": "Aumentar las citas de prevención (limpieza y control infantil)",
+          "fact_ids": [
+            "F-OBJ-01"
+          ],
+          "prioridad": 1,
+          "objetivo_id": "OBJ-01"
+        },
+        {
+          "texto": "Dar a conocer los tratamientos estéticos con información clara y sin promesas de resultados",
+          "fact_ids": [
+            "F-OBJ-02"
+          ],
+          "prioridad": 2,
+          "objetivo_id": "OBJ-02"
+        }
+      ],
+      "calendario": [],
+      "items_foco": [
+        {
+          "tipo": "servicio",
+          "moneda": "USD",
+          "nombre": "Limpieza dental profesional",
+          "precio": 35,
+          "item_id": "SRV-001",
+          "fact_ids": [
+            "F-ITEM-SRV-001-PRECIO",
+            "F-ITEM-SRV-001-DISPONIBLE"
+          ],
+          "atributos": {
+            "duracion_min": 45
+          },
+          "categoria": "Prevención",
+          "disponible": true,
+          "relevancia": 3.5,
+          "subcategoria": "Limpieza",
+          "promociones_aplicables": [
+            "PROMO-001"
+          ]
+        }
+      ],
+      "restricciones": {
+        "no_vigentes": [],
+        "advertencias_legales": [
+          "Todo tratamiento está sujeto a evaluación clínica previa."
+        ],
+        "restricciones_sector": [
+          "No publicar fotos de pacientes ni antes/después.",
+          "Servicios sin precio publicado: invitar a la consulta de evaluación, nunca inventar un precio."
+        ],
+        "afirmaciones_prohibidas": [
+          "No prometer resultados de un tratamiento ni ausencia de dolor."
+        ]
+      },
+      "profile_version": "1.1",
+      "fecha_referencia": "2026-11-11",
+      "identidad_visual": {
+        "paleta": {
+          "fondo": "#FFFFFF",
+          "texto": "#264653",
+          "primario": "#2A9D8F",
+          "secundario": "#E9F5F2"
+        },
+        "logo_url": null,
+        "uso_logo": "Logo arriba a la izquierda, tamaño pequeño.",
+        "referencias": [
+          "Consultorio ordenado y luminoso",
+          "Iconografía dental sencilla"
+        ],
+        "estilo_imagen": "Ilustraciones limpias o fotografías del consultorio sin pacientes identificables; luz clara."
+      },
+      "business_profile_id": "BP-002",
+      "promociones_vigentes": [
+        {
+          "tipo": "porcentaje",
+          "valor": 15,
+          "nombre": "Mes de la prevención",
+          "canales": [
+            "consultorio"
+          ],
+          "aplica_a": [
+            "item:SRV-001"
+          ],
+          "fact_ids": [
+            "F-PROMO-001-VALOR",
+            "F-PROMO-001-VIGENCIA",
+            "F-PROMO-001-ALCANCE"
+          ],
+          "promo_id": "PROMO-001",
+          "condiciones": "Válida del 06/11/2026 al 21/11/2026. Sujeta a evaluación clínica.",
+          "descripcion": "15% de descuento en la limpieza dental profesional.",
+          "vigente_desde": "2026-11-06",
+          "vigente_hasta": "2026-11-21"
+        }
+      ],
+      "interpretacion_solicitud": {
+        "categorias": [],
+        "subcategorias": [
+          "Limpieza"
+        ],
+        "items": [],
+        "promociones": [
+          "PROMO-001"
+        ],
+        "ventana": null,
+        "metodo": "mock"
+      }
+    },
+    "hallazgos": []
+  },
+  "sent_at": "2026-11-11T14:32:10-04:00"
+}
