@@ -10,7 +10,7 @@ COPY db ./db
 COPY mocks ./mocks
 RUN npm run build && npm prune --omit=dev --no-audit
 
-FROM docker.n8n.io/n8nio/n8n:2.49.9
+FROM ghcr.io/n8n-io/n8n:2.49.9
 WORKDIR /app
 ENV PORT=10000 \
     N8N_PORT=5678 \
