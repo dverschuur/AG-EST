@@ -3,9 +3,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test, type TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import { createHttpServer } from "../api/server.js";
 import type { Fact, RequestEnvelope, ResponseEnvelope } from "../contracts/models.js";
 import { validateResponseEnvelope } from "../contracts/validate.js";
-import { assertCompleted, assertFailure, clinic, retail, revision } from "./helpers.js";
+import { assertCompleted, assertFailure, clinic, post, retail, revision } from "./helpers.js";
 
 type Trace = {
   receipt: { request: RequestEnvelope };
@@ -187,4 +192,86 @@ test("A3 · estrategia real con transporte de LLM y persistencia simulados", {
     assertFailure(result, "LLM_ERROR", true);
     assert.equal(core.fetchMock.mock.callCount(), 1);
   });
+});
+
+test("HTTP → PostgreSQL · una traza por recepción, evidencia por idea y una corrección enlazada", {
+  skip: !process.env.AG_EST_TEST_DATABASE_URL && "Requiere PostgreSQL de pruebas con el esquema y la semilla.",
+}, async t => {
+  const url = process.env.AG_EST_TEST_DATABASE_URL!;
+  for (const [key, value] of Object.entries({
+    DATABASE_URL: url, LLM_PROVIDER: "openrouter", OPENROUTER_API_KEY: "qa-dummy", OPENROUTER_MODEL: "qa-dummy"
+  })) {
+    const old = process.env[key];
+    process.env[key] = value;
+    t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old; });
+  }
+  const sql = new Pool({ connectionString: url });
+  t.after(() => sql.end());
+  const realFetch = globalThis.fetch;
+  let generations = 0;
+  t.mock.method(globalThis, "fetch", (target: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    if (String(target) !== "https://openrouter.ai/api/v1/chat/completions") return realFetch(target, init);
+    generations++;
+    return delay(100, provider(candidates(JSON.parse(JSON.parse(String(init?.body)).messages[1].content))));
+  });
+  const server = createHttpServer();
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const endpoint = `http://127.0.0.1:${address.port}/webhook/ag-est/invoke`;
+  const request = retail();
+  const id = request.execution_id = "QA-PG-" + randomUUID();
+  const pack = request.input.context_pack;
+  pack.fecha_referencia = new Date(Date.now() - 4 * 3600_000).toISOString().slice(0, 10);
+  for (const fact of pack.facts) fact.vigencia = { desde: pack.fecha_referencia, hasta: pack.fecha_referencia };
+
+  const [original, duplicate] = await Promise.all([
+    post(endpoint, JSON.stringify(request)),
+    post(endpoint, JSON.stringify({ ...request, sent_at: "2026-11-12T10:00:00-04:00" }))
+  ]);
+  assertCompleted(original, request);
+  assert.deepEqual(duplicate, original);
+  const revised = revision();
+  revised.execution_id = id;
+  revised.input.context_pack = pack;
+  const result = await post(endpoint, JSON.stringify(revised));
+  assertCompleted(result, revised);
+  assert.equal(result.output.idea_seleccionada.id, "I2");
+  assert.equal(generations, 2);
+  const { rows } = await sql.query(`SELECT i.*, t.invocacion_id AS owner,
+    (SELECT count(*)::int FROM ag_est.idea WHERE invocacion_id=i.invocacion_id) AS ideas,
+    (SELECT count(*)::int FROM ag_est.evaluacion WHERE invocacion_id=i.invocacion_id) AS notas,
+    (SELECT count(DISTINCT idea_id)::int FROM ag_est.hecho_usado WHERE invocacion_id=i.invocacion_id
+      AND uso='publicable') AS publicables
+    FROM ag_est.invocacion i LEFT JOIN ag_est.turno t USING (invocacion_id)
+    WHERE i.execution_id=$1 ORDER BY i.iteration, i.reutiliza_invocacion_id NULLS FIRST`, [id]);
+  assert.equal(rows.length, 3);
+  const [first, replay, correction] = rows;
+  for (const row of [first, correction]) {
+    assert.deepEqual([row.ideas, row.notas, row.publicables], [3, 12, 3]);
+    assert.equal(row.owner, row.invocacion_id);
+    assert.equal(row.rubrica_id, "EST-R1");
+    assert.equal(row.prompt_version, "EST-P1");
+    assert.equal(row.modelo, "qa-dummy");
+  }
+  assert.equal(replay.reutiliza_invocacion_id, first.invocacion_id);
+  assert.deepEqual([replay.ideas, replay.notas, replay.publicables], [0, 0, 0]);
+  assert.equal(correction.invocacion_anterior_id, first.invocacion_id);
+  assert.deepEqual(correction.output_generado, result);
+  const saved = (await sql.query("SELECT * FROM ag_est.correccion WHERE invocacion_id=$1",
+    [correction.invocacion_id])).rows;
+  assert.equal(saved.length, 1);
+  assert.deepEqual(saved[0].hallazgo_original, revised.input.hallazgos[0]);
+  assert.deepEqual(saved[0].fact_ids, result.output.brief.fact_ids);
+  assert.match(saved[0].cambio, /composicion.*ficha/);
+
+  const invalid = await post(endpoint, '{"execution_id":');
+  assertFailure(invalid, "INVALID_INPUT", false);
+  const receipt = (await sql.query("SELECT input_recibido, output_generado FROM ag_est.invocacion WHERE execution_id=$1",
+    [invalid.execution_id])).rows;
+  assert.equal(receipt.length, 1);
+  assert.equal(Buffer.from(receipt[0].input_recibido.raw_base64, "base64").toString(), '{"execution_id":');
+  assert.deepEqual(receipt[0].output_generado, invalid);
 });

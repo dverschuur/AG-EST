@@ -60,7 +60,7 @@ export function dependencyFailure(error: unknown, dependency: Dependency): Execu
     return new ExecutionFailure("DATA_NOT_FOUND", false);
   }
 
-  const retryable = transient.has(code) || /^0800[01367]$/.test(code) || status === 429 ||
+  const retryable = transient.has(code) || code === "ENOTFOUND" || /^0800[01367]$/.test(code) || status === 429 ||
     (typeof status === "number" && status >= 500 && status < 600) ||
     (dependency === "repository" && message === "Connection terminated unexpectedly");
   if (code === "LLM_ERROR" || code === "EXTERNAL_API_ERROR") return new ExecutionFailure(code, retryable);

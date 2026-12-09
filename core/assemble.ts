@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { BriefOutput, DataSource, Fact, Idea, JsonObject, RequestEnvelope } from "../contracts/models.js";
 import { buildEvidence, covers, nonblank, unique, type Window } from "./evidence.js";
 import { LlmError } from "./llm_client.js";
@@ -48,7 +49,7 @@ function correctionsFor(candidate: Candidate, compared: JsonObject, previous: Pr
   return candidate.correcciones.map(entry => {
     const original = findings[entry.posicion];
     const actualChanges = previous && entry.campos.every(field => Object.hasOwn(previous.proposal, field) &&
-      JSON.stringify(previous.proposal[field]) !== JSON.stringify(compared[field]));
+      !isDeepStrictEqual(previous.proposal[field], compared[field]));
     if (original === undefined || !previous || entry.campos.length === 0 || !actualChanges ||
         new Set(entry.campos).size !== entry.campos.length || entry.fact_ids.length === 0 ||
         new Set(entry.fact_ids).size !== entry.fact_ids.length || !entry.fact_ids.every(id => allowed.includes(id))) {

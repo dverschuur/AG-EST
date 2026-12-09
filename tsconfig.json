@@ -12,5 +12,5 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["api/**/*.ts", "contracts/**/*.ts", "core/**/*.ts", "tests/**/*.ts", "mocks/**/*.ts"]
+  "include": ["api/**/*.ts", "contracts/**/*.ts", "db/**/*.ts", "core/**/*.ts", "tests/**/*.ts", "mocks/**/*.ts"]
 }

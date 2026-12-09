@@ -6,7 +6,7 @@ const endpoints = {
   openai: "https://api.openai.com/v1/chat/completions"
 };
 const promptFile = "prompts/system_strategist.md";
-const defaultTimeout = 25_000;
+const maxGenerationMs = 25_000;
 const ajv = new Ajv2020({ ownProperties: true });
 
 export const PROMPT_VERSION = "EST-P1";
@@ -23,14 +23,17 @@ export class LlmError extends Error {
 }
 
 export function llmTimeoutMs(): number {
-  const timeout = Number(process.env.LLM_TIMEOUT_MS ?? defaultTimeout);
-  if (!Number.isSafeInteger(timeout) || timeout <= 0 || timeout > 300_000) {
-    throw new LlmError("LLM_ERROR", "LLM_TIMEOUT_MS debe ser un entero entre 1 y 300000.", false);
+  const timeout = Number(process.env.LLM_TIMEOUT_MS ?? maxGenerationMs);
+  if (!Number.isSafeInteger(timeout) || timeout <= 0) {
+    throw new LlmError("LLM_ERROR", "LLM_TIMEOUT_MS debe ser un entero positivo.", false);
   }
-  return timeout;
+  return Math.min(timeout, maxGenerationMs);
 }
 
 export function configuredModel(): string | null {
+  if ((process.env.LLM_PROVIDER?.trim().toLowerCase() || "openrouter") === "openrouter") {
+    return process.env.OPENROUTER_MODEL?.trim() || process.env.LLM_MODEL?.trim() || null;
+  }
   return process.env.LLM_MODEL?.trim() || null;
 }
 
@@ -59,9 +62,9 @@ export async function createStructuredClient<T>(schema: object) {
     throw new LlmError("LLM_ERROR", "LLM_PROVIDER debe ser openrouter u openai.", false);
   }
   const model = configuredModel();
-  const key = process.env.LLM_API_KEY?.trim();
+  const key = (provider === "openrouter" && process.env.OPENROUTER_API_KEY?.trim()) || process.env.LLM_API_KEY?.trim();
   if (!key || !model) {
-    throw new LlmError("LLM_ERROR", "Configura LLM_API_KEY y LLM_MODEL.", false);
+    throw new LlmError("LLM_ERROR", "Faltan la clave o el modelo del proveedor configurado.", false);
   }
   const signal = AbortSignal.timeout(llmTimeoutMs());
   const validate = ajv.compile<T>(schema);

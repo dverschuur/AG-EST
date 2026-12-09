@@ -1,25 +1,13 @@
 # Persistencia de AG-EST
 
-Configurar `DATABASE_URL` y aplicar `schema.sql` y `seed_criteria.sql` a una base vacía. La configuración TypeScript del worktree omite la carpeta `db/`. Desde la raíz, `npx tsc -p db/tsconfig.json` genera el módulo `dist/db/repository.js`.
+Configurar `DATABASE_URL` y aplicar `schema.sql` y `seed_criteria.sql` a una base vacía. Desde la raíz, `npm run build` compila el repositorio junto con la API y el núcleo en `dist/`.
 
 ## Ciclo de una invocación
 
-1. Pasar el `RequestEnvelope` a `beginExecution` antes de generar ideas. Si devuelve `kind: "reply"`, entregar ese sobre. Si devuelve `kind: "started"`, conservar su `trace` y usar su `started_at` en la respuesta. La reserva predeterminada dura 45 segundos y admite la opción `leaseMs`.
-2. Leer `getActiveRubric()` y pasar la rúbrica a `evaluateIdea` para cada propuesta. Su callback recibe el identificador de la regla y sus parámetros de PostgreSQL, y devuelve la nota y la evidencia que la sustenta. El resultado contiene el puntaje y las evaluaciones que se guardan con el sobre.
-3. Para una corrección completada, aportar un registro por posición de `input.hallazgos`, con el cambio, los IDs de hechos y el resultado. El repositorio guarda el hallazgo original de esa posición.
-4. Confirmar la traza antes de entregar la respuesta al llamador.
-
-```ts
-await saveExecutionTrace({
-  ...trace,
-  estado: response.status,
-  finished_at: response.finished_at,
-  output_generado: response,
-  fuentes_consultadas: response.data_sources,
-  evaluaciones,
-  correcciones,
-});
-```
+1. La API valida la entrada. Para un sobre válido, llama a `executeStrategist(request, deps)` con las dependencias de PostgreSQL.
+2. `beginExecution` registra la recepción y reserva el turno en una transacción corta. Un reenvío idéntico espera al dueño y puede reutilizar el resultado confirmado después de comprobar la vigencia. El núcleo recupera la última propuesta completada del mismo perfil y ejecución para una corrección.
+3. El núcleo lee la versión de la rúbrica fijada en la reserva. Libera la conexión antes de llamar al proveedor del modelo y calcula las cuatro notas de cada idea en código.
+4. `saveExecutionTrace` valida la reserva y confirma las ideas, evaluaciones, usos de hechos, correcciones y sobre en una sola transacción. La API entrega el resultado después del commit. La consulta de hechos autorizados para AG-BOR filtra por la idea seleccionada y por `uso='publicable'`.
 
 `getExecutionHistory(executionId)` devuelve las recepciones ordenadas por iteración e inicio. Cada reenvío confirmado enlaza al intento original mediante `reutiliza_invocacion_id`. Las horas del registro corresponden a esa recepción y el sobre conserva las horas de la generación original.
 

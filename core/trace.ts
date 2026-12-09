@@ -17,7 +17,8 @@ export interface Previous {
 }
 
 export type Reservation =
-  | { kind: "acquired"; previous: Previous | null; previousId: string | null }
+  | { kind: "acquired"; previous: Previous | null; previousId: string | null; startedAt?: string; rubricId?: string }
+  | { kind: "reply"; response: ResponseEnvelope }
   | { kind: "busy" | "conflict"; id: string }
   | { kind: "cached"; id: string; response: ResponseEnvelope };
 
@@ -56,23 +57,13 @@ export interface ExecutionTrace {
 }
 
 export interface TraceStore {
-  reserve(receipt: Receipt): Promise<Reservation>;
-  record(receipt: Receipt, response: ResponseEnvelope, previousId: string | null, reusedId: string | null): Promise<void>;
+  reserve(receipt: Receipt, cacheValid: (output: Completed["output"]) => boolean): Promise<Reservation>;
 }
 
 export class LeaseExpired extends Error {}
 
 export function timestamp(d = new Date()): string {
   return new Date(d.getTime() - 4 * 3_600_000).toISOString().replace("Z", "-04:00");
-}
-
-export function orphanedResponse(executionId: string, startedAt: string): ResponseEnvelope {
-  return {
-    contract_version: "1.0", execution_id: executionId, agent_id: "AG-EST",
-    status: "failed", output: null, data_sources: [], warnings: [],
-    error: { code: "TIMEOUT", retryable: true, message: "Venció la reserva de ejecución." },
-    started_at: startedAt, finished_at: timestamp(new Date(Math.max(Date.now(), Date.parse(startedAt))))
-  };
 }
 
 export interface Turn {

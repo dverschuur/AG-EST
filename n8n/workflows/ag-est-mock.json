@@ -1,0 +1,129 @@
+{
+  "id": "AGESTMockV1",
+  "name": "AG-EST mock",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ag-est-mock/invoke",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "22be0538-c34e-4a43-acf4-000000000008",
+      "name": "Recibir invocación",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        160
+      ],
+      "webhookId": "22be0538-c34e-4a43-acf4-000000000008"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3100/webhook/ag-est-mock/invoke",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 34000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "22be0538-c34e-4a43-acf4-000000000009",
+      "name": "Ejecutar AG-EST",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        160
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "22be0538-c34e-4a43-acf4-000000000010",
+      "name": "Responder sobre",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({\n  contract_version: \"1.0\",\n  execution_id: $(\"Recibir invocación\").first().json.body.execution_id,\n  agent_id: \"AG-EST\",\n  status: \"failed\",\n  output: null,\n  data_sources: [],\n  warnings: [],\n  started_at: $(\"Recibir invocación\").first().json.body.started_at,\n  finished_at: $now.setZone(\"America/Caracas\").toISO(),\n  error: {\n    code: /timeout|timed out|ETIMEDOUT|ESOCKETTIMEDOUT/i.test(JSON.stringify($json.error)) ? \"TIMEOUT\" : \"EXTERNAL_API_ERROR\",\n    message: \"El workflow no recibió una respuesta del servicio AG-EST.\",\n    retryable: true\n  }\n}) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "22be0538-c34e-4a43-acf4-000000000011",
+      "name": "Responder error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Recibir invocación": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar AG-EST",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar AG-EST": {
+      "main": [
+        [
+          {
+            "node": "Responder sobre",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "versionId": "22be0538-c34e-4a43-acf4-000000000012",
+  "tags": []
+}

@@ -1,9 +1,11 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { setTimeout as delay } from "node:timers/promises";
 import type { ContractError, Fact, RequestEnvelope, ResponseEnvelope } from "../contracts/models.js";
 import { validateBriefOutput, validateRequestEnvelope, validateResponseEnvelope } from "../contracts/validate.js";
+import { inputHash } from "../db/trace.js";
 import { assemble } from "./assemble.js";
+import { dependencyFailure } from "./errors.js";
 import { buildEvidence, covers, getFocus, isDay, nonblank, object, publicationWindow, unique } from "./evidence.js";
 import { configuredModel, createStructuredClient, LlmError, llmTimeoutMs } from "./llm_client.js";
 import { parseRubric } from "./scoring.js";
@@ -16,9 +18,10 @@ import {
 export { createPostgresStrategistDependencies } from "./postgres_trace.js";
 
 export interface StrategistDependencies {
-  getActiveRubric: (rubricId?: string) => Promise<any>;
-  filterValidFacts: (facts: any[], referenceDateIso: string) => { valid: any[]; expired: any[] };
-  saveExecutionTrace: (trace: any) => Promise<void>;
+  getActiveRubric: (rubricId?: string) => Promise<unknown>;
+  filterValidFacts: (facts: Fact[], referenceDateIso: string) => { valid: Fact[]; expired: Fact[] };
+  traceStore?: TraceStore;
+  saveExecutionTrace: (trace: ExecutionTrace) => Promise<void>;
 }
 
 // Permite usar los tres callbacks directamente. El adaptador SQL aporta el mismo ciclo
@@ -32,10 +35,9 @@ interface LocalTurn extends Turn {
 const localTurns = new WeakMap<StrategistDependencies, Map<string, LocalTurn>>();
 
 function traceStore(deps: StrategistDependencies): TraceStore & { save(trace: ExecutionTrace): Promise<void> } {
-  const durable = (deps as StrategistDependencies & { traceStore?: TraceStore }).traceStore;
+  const durable = deps.traceStore;
   if (durable) return {
-    reserve: receipt => durable.reserve(receipt),
-    record: (...args) => durable.record(...args),
+    reserve: (receipt, cacheValid) => durable.reserve(receipt, cacheValid),
     save: trace => deps.saveExecutionTrace(trace)
   };
   const turns = localTurns.get(deps) ?? new Map<string, LocalTurn>();
@@ -68,7 +70,6 @@ function traceStore(deps: StrategistDependencies): TraceStore & { save(trace: Ex
       });
       return { kind: "acquired", previous, previousId };
     },
-    async record() {},
     async save(trace) {
       const turn = turns.get(key(trace.receipt.request));
       if (!turn || turn.id !== trace.receipt.id || turn.lease <= performance.now()) throw new LeaseExpired();
@@ -90,16 +91,6 @@ function traceStore(deps: StrategistDependencies): TraceStore & { save(trace: Ex
   };
 }
 
-function hashRequest(request: RequestEnvelope): string {
-  const canonicalize = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(canonicalize);
-    if (!object(value)) return value;
-    return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalize(value[key])]));
-  };
-  const { sent_at: _transportTime, ...work } = request;
-  return createHash("sha256").update(JSON.stringify(canonicalize(work))).digest("hex");
-}
-
 function intelligibleFinding(value: unknown): boolean {
   if (nonblank(value)) return true;
   if (!object(value)) return false;
@@ -108,7 +99,7 @@ function intelligibleFinding(value: unknown): boolean {
     (object(text) && intelligibleFinding(text)));
 }
 
-function inputError(request: RequestEnvelope): string | undefined {
+export function inputError(request: RequestEnvelope): string | undefined {
   const { context_pack: pack, hallazgos } = request.input;
   if (request.step > 2_147_483_647) return "step supera el rango admitido por el registro de ejecución.";
   if (pack.business_profile_id !== undefined && pack.business_profile_id !== request.business_profile_id) {
@@ -149,7 +140,7 @@ function cachedFactsValid(request: RequestEnvelope, deps: StrategistDependencies
 }
 
 export async function executeStrategist(request: RequestEnvelope, deps: StrategistDependencies): Promise<ResponseEnvelope> {
-  const startedAt = timestamp();
+  let startedAt = timestamp();
   const executionId = object(request) && nonblank(request.execution_id) ? request.execution_id : `EST-INVALID-${randomUUID()}`;
   const base = () => ({
     contract_version: "1.0" as const, execution_id: executionId, agent_id: "AG-EST" as const,
@@ -175,27 +166,26 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
   const stale = () => needsInfo(["Actualice los hechos utilizados para cubrir la fecha operativa y la ventana de publicación."]);
   const external = (cause: unknown): ResponseEnvelope => {
     if (cause instanceof LeaseExpired) return failed("TIMEOUT", "Venció la reserva de ejecución.", true);
-    const code = object(cause) && typeof cause.code === "string" ? cause.code : "";
+    const { contractError } = dependencyFailure(cause, "repository");
     console.error("AG-EST: dependencia de datos", { execution_id: executionId });
-    return failed("EXTERNAL_API_ERROR", "No se pudo confirmar la operación de datos de AG-EST.",
-      !["28000", "28P01", "42501", "3D000", "3F000", "42P01"].includes(code));
+    return failed(contractError.code, contractError.message, contractError.retryable);
   };
 
   let budget = 25_000;
   try { budget = llmTimeoutMs(); } catch { /* Se valida al iniciar una generación. */ }
   const start = performance.now();
-  const receipt: Receipt = { id: randomUUID(), request, hash: hashRequest(request), startedAt, leaseMs: budget + 15_000 };
+  const receipt: Receipt = { id: randomUUID(), request, hash: inputHash(request), startedAt, leaseMs: budget + 15_000 };
   const store = traceStore(deps);
   let reservation: Reservation;
   try {
     for (;;) {
-      reservation = await store.reserve(receipt);
+      reservation = await store.reserve(receipt, output => cachedFactsValid(request, deps, output));
       if (reservation.kind !== "busy" || performance.now() - start >= budget + 5_000) break;
       await delay(120);
     }
+    if (reservation.kind === "reply") return reservation.response;
     if (reservation.kind !== "acquired") {
       let response: ResponseEnvelope;
-      let reuse: string | null = null;
       if (reservation.kind === "cached") {
         if (!validateResponseEnvelope(reservation.response) || reservation.response.execution_id !== executionId ||
             Date.parse(reservation.response.finished_at) < Date.parse(reservation.response.started_at)) {
@@ -203,13 +193,11 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
         }
         response = reservation.response;
         if (response.status === "completed" && !cachedFactsValid(request, deps, response.output)) response = stale();
-        else reuse = reservation.id;
       } else if (reservation.kind === "conflict") {
         response = invalid("El turno ya está asociado a otro contenido o perfil.");
       } else {
         response = failed("TIMEOUT", "El turno sigue reservado por otra recepción.", true);
       }
-      await store.record(receipt, response, reservation.id, reuse);
       return response;
     }
   } catch (error) {
@@ -217,9 +205,11 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
   }
 
   const { previous, previousId } = reservation;
+  startedAt = reservation.startedAt ?? startedAt;
+  receipt.startedAt = startedAt;
   const trace: ExecutionTrace = {
     receipt, previousId, response: failed("DATA_NOT_FOUND", "No se pudo preparar la estrategia."),
-    rubricId: null, model: null, ideas: [], corrections: []
+    rubricId: reservation.rubricId ?? null, model: null, ideas: [], corrections: []
   };
   try {
     if (request.iteration > 1 && !previous) {
@@ -240,7 +230,7 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
       if (missingInfo.length > 0 || !window) {
         trace.response = needsInfo(missingInfo);
       } else {
-        const rubric = parseRubric(await deps.getActiveRubric());
+        const rubric = parseRubric(await deps.getActiveRubric(reservation.rubricId));
         if (!rubric) {
           trace.response = failed("DATA_NOT_FOUND", "Falta una rúbrica activa con reglas, parámetros y pesos válidos.");
         } else {
