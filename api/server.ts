@@ -29,11 +29,13 @@ async function runExecution(request: RequestEnvelope, deps: HttpDependencies): P
 }
 
 export function createHttpServer(deps: HttpDependencies = defaultDependencies,
-    { forwarded = false } = {}) {
-  const mock = forwarded ? createStrategyMock() : undefined;
+    { forwarded = false, timeoutMs = 35_000 } = {}) {
+  const mock = createStrategyMock();
+  const timeoutError = new ExecutionFailure("TIMEOUT", true).contractError;
   return createServer((req, res) => {
     const startedAt = timestamp();
     let executionId: string | undefined;
+    let deadline: NodeJS.Timeout | undefined;
 
     async function dispatch(): Promise<void> {
       const path = req.url?.split("?")[0] ?? "";
@@ -41,7 +43,7 @@ export function createHttpServer(deps: HttpDependencies = defaultDependencies,
         send(res, 200, JSON.stringify({ status: "ok", agent_id: "AG-EST", contract_version: "1.0" }));
         return;
       }
-      const useMock = path === mockInvokePath && mock !== undefined;
+      const useMock = path === mockInvokePath;
       if (req.method !== "POST" || (!useMock && !invokePaths.has(path))) {
         send(res, 404, JSON.stringify({ message: "Ruta desconocida." }));
         return;
@@ -49,7 +51,14 @@ export function createHttpServer(deps: HttpDependencies = defaultDependencies,
 
       let body: unknown;
       let receiptStartedAt = startedAt;
-      let raw = await readBody(req, (forwarded ? 3 : 2) * 1024 * 1024);
+      const upload = new AbortController();
+      if (!forwarded) {
+        deadline = setTimeout(() => {
+          sendFailure(res, executionId ?? "EST-INVALID-" + randomUUID(), startedAt, timeoutError);
+          upload.abort(new ExecutionFailure("TIMEOUT", true));
+        }, timeoutMs).unref();
+      }
+      let raw = await readBody(req, (forwarded ? 3 : 2) * 1024 * 1024, upload.signal);
       if (forwarded) {
         const packet = decodeJson(raw) as { raw_base64: string; execution_id: string; started_at: string };
         raw = Buffer.from(packet.raw_base64, "base64");
@@ -92,14 +101,14 @@ export function createHttpServer(deps: HttpDependencies = defaultDependencies,
       executionId ??= "EST-INVALID-" + randomUUID();
       console.error("AG-EST", { execution_id: executionId, code: contractError.code });
       sendFailure(res, executionId, startedAt, contractError);
-    });
+    }).finally(() => clearTimeout(deadline));
   });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT || 3000);
   const server = createHttpServer();
-  server.listen(port, () => {
+  server.listen(port, "0.0.0.0", () => {
     const address = server.address();
     console.log("AG-EST escuchando en el puerto", typeof address === "object" && address ? address.port : port);
   });

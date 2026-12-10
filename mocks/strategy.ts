@@ -22,6 +22,7 @@ export interface InvocationTrace {
 }
 
 const weights = [35, 30, 20, 15] as const;
+const maxTraces = 16;
 export const fixtureDate = "2026-11-11";
 
 export function score([objective, audience, validity, differentiation]: Grades): number {
@@ -193,6 +194,7 @@ export function createStrategyMock({
       request: value, response, corrections: hallazgos.map((finding, position) =>
         ({ position, finding, change: winner.titulo, fact_ids: publicIds })),
     });
+    if (traces.length > maxTraces) traces.shift();
     return response;
   }
 

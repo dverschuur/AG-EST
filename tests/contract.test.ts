@@ -13,7 +13,8 @@ import { assertCompleted, assertFailure, fixtureDirectory, post, readFixture, re
 test("Transporte HTTP de AG-EST", async (t) => {
   const entry = fileURLToPath(new URL("../api/server.ts", import.meta.url));
   const child = spawn(process.execPath, [...process.execArgv, entry], {
-    env: { ...process.env, PORT: "0" }, stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
+    env: { ...process.env, PORT: "0", DATABASE_URL: "", OPENROUTER_API_KEY: "", LLM_API_KEY: "" },
+    stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
   });
   const exited = once(child, "close");
   const lines = createInterface({ input: child.stdout });
@@ -33,6 +34,20 @@ test("Transporte HTTP de AG-EST", async (t) => {
   const port = /puerto (\d+)$/.exec(String(line))?.[1];
   assert.ok(port, String(line));
   const host = `http://127.0.0.1:${port}`;
+
+  await t.test("El servidor directo responde a health y ejecuta el mock y su corrección sin credenciales", async () => {
+    const health = await fetch(`${host}/webhook/ag-est/health`);
+    assert.equal(health.status, 200);
+    assert.deepEqual(await health.json(), { status: "ok", agent_id: "AG-EST", contract_version: "1.0" });
+
+    const url = `${host}/webhook/ag-est-mock/invoke`;
+    const request = retail();
+    assertCompleted(await post(url, JSON.stringify(request)), request);
+    const revised = revision();
+    const result = await post(url, JSON.stringify(revised));
+    assertCompleted(result, revised);
+    assert.equal(result.output.idea_seleccionada.id, "I2");
+  });
 
   await t.test("TC-08 · rechaza JSON roto y un campo obligatorio ausente", async () => {
     const malformed = await post(`${host}/invoke`, '{"execution_id":');

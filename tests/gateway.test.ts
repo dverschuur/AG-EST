@@ -74,3 +74,17 @@ test("El adaptador devuelve sobres válidos si n8n falla o se agota el plazo", a
   assertFailure(timeout, "TIMEOUT", true);
   assert.equal(timeout.execution_id, request.execution_id);
 });
+
+test("El servidor directo limita el tiempo de respuesta aunque el núcleo siga ocupado", async t => {
+  let finish: (response: ResponseEnvelope) => void;
+  const execution = new Promise<ResponseEnvelope>(resolve => { finish = resolve; });
+  const worker = await listen(t, createHttpServer({
+    executeStrategist: () => execution,
+    async recordInvalidInput() {}
+  }, { timeoutMs: 250 }));
+  const request = clinic();
+  const response = await post(worker + "/webhook/ag-est/invoke", JSON.stringify(request));
+  finish!(response);
+  assertFailure(response, "TIMEOUT", true);
+  assert.equal(response.execution_id, request.execution_id);
+});
