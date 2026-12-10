@@ -9,7 +9,7 @@ const live = process.env.RUN_LIVE_LLM === "true";
 test("LLM real · BP-001 completa una estrategia con evidencia vigente", {
   skip: live ? false : "Requiere RUN_LIVE_LLM=true y AG_EST_LIVE_URL.",
   timeout: 60_000,
-}, async () => {
+}, async t => {
   const endpoint = process.env.AG_EST_LIVE_URL;
   assert.ok(endpoint, "Configura AG_EST_LIVE_URL con la ruta /webhook/ag-est/invoke del despliegue real.");
   const url = new URL(endpoint);
@@ -35,6 +35,7 @@ test("LLM real · BP-001 completa una estrategia con evidencia vigente", {
   for (const fact of pack.facts) fact.vigencia = { desde: date, hasta: date };
   assert.ok(validateRequestEnvelope(request), JSON.stringify(validateRequestEnvelope.errors));
 
+  t.diagnostic(`execution_id=${request.execution_id}`);
   const result = await post(url.href, JSON.stringify(request), 55_000);
   assertCompleted(result, request);
   assert.ok(result.output.brief.fact_ids.includes("F-ITEM-PRD0254-DISPONIBLE"));

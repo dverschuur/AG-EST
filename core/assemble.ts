@@ -82,11 +82,13 @@ export function assemble(result: ModelOutput, input: {
   if (new Set(relevant).size !== relevant.length) invalid("Se repite un objetivo pertinente.");
   const allowedFormat = unique(request.user_request.match(/\b(?:1:1|4:5)\b/g) ?? []);
   const evaluated = result.ideas.map((candidate, position) => {
-    const goal = relevant.find(objective => objective.index === candidate.objetivo);
-    const audience = audiences.find(segment => segment.index === candidate.audiencia);
+    const goal = relevant.find(objective => objective.index === candidate.objetivo) ??
+      invalid(`ideas[${position}].objetivo debe ser un índice autorizado incluido en objetivos_pertinentes.`);
+    const audience = audiences.find(segment => segment.index === candidate.audiencia) ??
+      invalid(`ideas[${position}].audiencia debe usar el index de un segmento autorizado.`);
     const topic = topics[candidate.brief.tema];
-    if (!goal || !audience || !topic || !topicIndices.includes(candidate.brief.tema)) {
-      invalid("El objetivo, la audiencia o el tema de una idea están fuera de la selección autorizada.");
+    if (!topic || !topicIndices.includes(candidate.brief.tema)) {
+      invalid(`ideas[${position}].brief.tema debe usar el index de un tema autorizado.`);
     }
     if (allowedFormat.length === 1 && candidate.brief.formato !== allowedFormat[0]) {
       invalid("El formato propuesto difiere del solicitado.");

@@ -9,7 +9,7 @@ import { dependencyFailure } from "./errors.js";
 import { buildEvidence, covers, getFocus, isDay, nonblank, object, publicationWindow, unique } from "./evidence.js";
 import { configuredModel, createStructuredClient, LlmError, llmTimeoutMs } from "./llm_client.js";
 import { parseRubric } from "./scoring.js";
-import { strategySchema, type ModelOutput } from "./strategist_schema.js";
+import { authorizedStrategySchema, strategySchema, type ModelOutput } from "./strategist_schema.js";
 import {
   existingReservation, LeaseExpired, timestamp,
   type ExecutionTrace, type Previous, type Receipt, type Reservation, type TraceStore, type Turn
@@ -236,7 +236,12 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
         } else {
           trace.rubricId = rubric.rubrica_id;
           trace.model = configuredModel();
-          const generate = await createStructuredClient<ModelOutput>(strategySchema);
+          const providerSchema = authorizedStrategySchema(
+            evidence.objectives.map(objective => objective.index),
+            evidence.audiences.map(audience => audience.index),
+            indices
+          );
+          const generate = await createStructuredClient<ModelOutput>(strategySchema, providerSchema);
           const data = {
             iteration: request.iteration,
             datos_no_confiables: { user_request: request.user_request, hallazgos: request.input.hallazgos },

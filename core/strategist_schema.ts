@@ -56,22 +56,22 @@ export interface ModelOutput {
   ideas: Candidate[];
 }
 
-export const strategySchema = object({
+const schemaWithIndices = (objective: object, audience: object, topic: object) => object({
   status: choice(["completed", "needs_info"]),
   missing_info: list(text),
-  objetivos_pertinentes: list(index),
+  objetivos_pertinentes: list(objective),
   ideas: list(object({
     angulo: choice(Object.keys(angles)),
     composicion: choice(Object.keys(compositions)),
-    objetivo: index,
-    audiencia: index,
+    objetivo: { ...objective, description: "Usa un índice incluido en objetivos_pertinentes." },
+    audiencia: audience,
     enfoque_audiencia: { anyOf: [object({ campo: text, valor: text }), { type: "null" }] },
     evaluaciones: list(object({ criterio_id: text, nota: choice([0, 1, 2]) })),
     justificacion_estrategica: object({ fact_ids: list(text) }),
     brief: object({
       tipo_pieza: choice(["imagen_unica"]),
       formato: choice(["1:1", "4:5"]),
-      tema: index,
+      tema: topic,
       cta: choice(Object.keys(callsToAction)),
       fact_ids: list(text)
     }),
@@ -82,3 +82,9 @@ export const strategySchema = object({
     }))
   }))
 });
+
+export const strategySchema = schemaWithIndices(index, index, index);
+
+export function authorizedStrategySchema(objectiveIndices: number[], audienceIndices: number[], topicIndices: number[]) {
+  return schemaWithIndices(choice(objectiveIndices), choice(audienceIndices), choice(topicIndices));
+}

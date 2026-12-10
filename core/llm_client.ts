@@ -56,7 +56,7 @@ function providerError(status: number): LlmError {
     status === 408 || status === 409 || status === 429 || status >= 500);
 }
 
-export async function createStructuredClient<T>(schema: object) {
+export async function createStructuredClient<T>(schema: object, providerSchema = schema) {
   const provider = process.env.LLM_PROVIDER?.trim().toLowerCase() || "openrouter";
   if (provider !== "openrouter" && provider !== "openai") {
     throw new LlmError("LLM_ERROR", "LLM_PROVIDER debe ser openrouter u openai.", false);
@@ -88,7 +88,7 @@ export async function createStructuredClient<T>(schema: object) {
             { role: "system", content: system },
             { role: "user", content: JSON.stringify(userData) }
           ],
-          response_format: { type: "json_schema", json_schema: { name: "ag_est", strict: true, schema } },
+          response_format: { type: "json_schema", json_schema: { name: "ag_est", strict: true, schema: providerSchema } },
           ...(provider === "openrouter" ? { provider: { require_parameters: true } } : {})
         }),
         signal

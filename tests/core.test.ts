@@ -186,6 +186,26 @@ test("A3 · estrategia real con transporte de LLM y persistencia simulados", {
     assert.deepEqual(correction?.fact_ids, result.output.brief.fact_ids);
   });
 
+  await t.test("El esquema limita la audiencia y la reparación identifica el campo rechazado", async subtest => {
+    const request = clinic();
+    const pack = request.input.context_pack;
+    pack.restricciones.no_vigentes = [{ ref: pack.audiencia[0]!.audiencia_id!, motivo: "NO_PUBLICABLE" }];
+    const core = setup(subtest, executeStrategist, filterDatedFacts, data => {
+      const draft = candidates(data);
+      for (const idea of draft.ideas) idea.audiencia = data.correccion_de_salida ? 1 : 0;
+      return provider(draft);
+    });
+    const result = await core.invoke(request);
+    assertCompleted(result, request);
+    assert.equal(core.fetchMock.mock.callCount(), 2);
+    assert.equal(result.output.idea_seleccionada.audiencia, pack.audiencia[1]!.nombre);
+    assert.match(core.input[1]!.correccion_de_salida ?? "", /ideas\[0\]\.audiencia/);
+
+    const firstCall = core.fetchMock.mock.calls[0]!;
+    const { response_format: { json_schema: { schema } } } = JSON.parse(String(firstCall.arguments[1]?.body));
+    assert.deepEqual(schema.properties.ideas.items.properties.audiencia.enum, [1]);
+  });
+
   await t.test("TC-10 · OpenRouter 429 produce LLM_ERROR reintentable", async (subtest) => {
     const core = setup(subtest, executeStrategist, filterDatedFacts, () => new Response(null, { status: 429 }));
     const result = await core.invoke(retail());

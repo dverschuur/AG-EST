@@ -55,7 +55,13 @@ export function assertCompleted(
   request: RequestEnvelope,
 ): asserts result is Extract<ResponseEnvelope, { status: "completed" }> {
   assert.equal(result.execution_id, request.execution_id);
-  assert.equal(result.status, "completed");
+  if (result.status === "failed") {
+    const { code, message, retryable } = result.error;
+    assert.fail(`${result.execution_id} devolvió failed/${code} (retryable=${retryable}). ${message}`);
+  }
+  if (result.status === "needs_info") {
+    assert.fail(`${result.execution_id} devolvió needs_info. ${result.output.missing_info.join(" | ")}`);
+  }
   assert.equal(result.error, null);
   const { ideas, idea_seleccionada: winner, brief } = result.output;
   const pack = request.input.context_pack;
