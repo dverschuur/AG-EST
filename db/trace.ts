@@ -4,7 +4,6 @@ import type {
   DataSource, Fact, Idea, JsonObject, JsonValue, RequestEnvelope, ResponseEnvelope,
 } from "../contracts/models.js";
 
-export type ContextFact = Fact;
 export interface Criterion {
   criterio_id: string;
   peso: number;
@@ -17,13 +16,13 @@ export interface ScoringRubric {
   descripcion: string;
   criterios: Criterion[];
 }
-export interface Evaluation {
+interface Evaluation {
   idea_id: Idea["id"];
   criterio_id: string;
   nota: 0 | 1 | 2;
   evidencia: Exclude<JsonValue, null>;
 }
-export interface Correction {
+interface Correction {
   posicion: number;
   cambio: string | null;
   fact_ids: string[];
@@ -74,8 +73,7 @@ function calendarDay(value: string): string {
   return contractTime(instant).slice(0, 10);
 }
 
-export function filterValidFacts(facts: ContextFact[], referenceDateIso: string):
-    { valid: ContextFact[]; expired: ContextFact[] } {
+export function filterValidFacts(facts: Fact[], referenceDateIso: string): { valid: Fact[]; expired: Fact[] } {
   const day = calendarDay(referenceDateIso);
   const valid: Fact[] = [];
   const expired: Fact[] = [];
@@ -89,7 +87,7 @@ export function filterValidFacts(facts: ContextFact[], referenceDateIso: string)
   return { valid, expired };
 }
 
-export function scoreIdea(criteria: Criterion[], grades: Evaluation[]): number {
+function scoreIdea(criteria: Criterion[], grades: Evaluation[]): number {
   if (criteria.length !== grades.length) throw new Error("Se requiere una nota por criterio");
   const byCriterion = new Map(grades.map(grade => [grade.criterio_id, grade]));
   return criteria.reduce((sum, criterion) => {

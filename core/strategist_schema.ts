@@ -27,7 +27,7 @@ export const callsToAction = {
   consultar: "Consulte para más información.",
   informarse: "Infórmese sobre el tema."
 };
-export const correctionFields = [
+const correctionFields = [
   "angulo", "composicion", "objetivo", "audiencia", "enfoque_audiencia", "formato", "cta", "evidencia"
 ] as const;
 

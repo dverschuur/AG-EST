@@ -15,7 +15,7 @@ type Generate = (input: {
   previous: Completed | undefined;
 }) => Promise<readonly [Draft, Draft, Draft]>;
 
-export interface InvocationTrace {
+interface InvocationTrace {
   request: RequestEnvelope;
   response: Completed;
   corrections: { position: number; finding: unknown; change: string; fact_ids: Brief["fact_ids"] }[];

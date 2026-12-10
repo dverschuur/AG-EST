@@ -7,9 +7,8 @@ import { database, lockTurn, readRubric, transaction } from "./connection.js";
 import { contractTime, filterValidFacts, inputHash, verifyScores,
   type ExecutionTraceRecord, type ScoringRubric } from "./trace.js";
 
-export { beginExecution, type Reservation } from "./reservation.js";
-export { evaluateIdea, filterValidFacts, scoreIdea, type ContextFact, type Correction, type Criterion,
-  type Evaluation, type ExecutionTraceRecord, type ScoringRubric } from "./trace.js";
+export { beginExecution } from "./reservation.js";
+export { evaluateIdea, filterValidFacts } from "./trace.js";
 
 export function getActiveRubric(rubricId?: string, pool = database()): Promise<ScoringRubric> {
   return readRubric(pool, rubricId, rubricId === undefined);

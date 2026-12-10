@@ -10,7 +10,7 @@ import { inputError } from "../core/strategist.js";
 import { createStrategyMock } from "../mocks/strategy.js";
 import {
   correlation, decodeJson, failure, healthPaths, invokePaths, mockInvokePath,
-  prepareEnvelope, readBody, send, sendFailure, timestamp
+  readBody, send, sendFailure, serializeEnvelope, timestamp
 } from "./transport.js";
 
 function checkInput(body: unknown): { request: RequestEnvelope } | { message: string } {
@@ -25,7 +25,7 @@ function checkInput(body: unknown): { request: RequestEnvelope } | { message: st
 
 async function runExecution(request: RequestEnvelope, deps: HttpDependencies): Promise<string> {
   const response = await deps.executeStrategist(request);
-  return prepareEnvelope(response, request.execution_id, new ExecutionFailure("EXTERNAL_API_ERROR", false)).json;
+  return serializeEnvelope(response, request.execution_id, new ExecutionFailure("EXTERNAL_API_ERROR", false));
 }
 
 export function createHttpServer(deps: HttpDependencies = defaultDependencies,
@@ -85,19 +85,19 @@ export function createHttpServer(deps: HttpDependencies = defaultDependencies,
         } catch {
           console.error("AG-EST: entrada inválida pendiente de registro", { execution_id: executionId });
         }
-        send(res, 200, prepareEnvelope(response, executionId, new ExecutionFailure("EXTERNAL_API_ERROR", false)).json);
+        send(res, 200, serializeEnvelope(response, executionId, new ExecutionFailure("EXTERNAL_API_ERROR", false)));
         return;
       }
       if (useMock) {
         const response = await mock.invoke(checked.request);
-        send(res, 200, prepareEnvelope(response, executionId, new ExecutionFailure("EXTERNAL_API_ERROR", false)).json);
+        send(res, 200, serializeEnvelope(response, executionId, new ExecutionFailure("EXTERNAL_API_ERROR", false)));
         return;
       }
       send(res, 200, await runExecution(checked.request, deps));
     }
 
     void dispatch().catch((error: unknown) => {
-      const { contractError } = dependencyFailure(error, "repository");
+      const { contractError } = dependencyFailure(error);
       executionId ??= "EST-INVALID-" + randomUUID();
       console.error("AG-EST", { execution_id: executionId, code: contractError.code });
       sendFailure(res, executionId, startedAt, contractError);

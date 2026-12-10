@@ -1,6 +1,5 @@
 import type { ContractError } from "../contracts/models.js";
 
-type Dependency = "repository" | "strategist";
 type ErrorCode = ContractError["code"];
 
 const messages: Record<ErrorCode, string> = {
@@ -29,7 +28,7 @@ function errorDetails(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
 }
 
-export function dependencyFailure(error: unknown, dependency: Dependency): ExecutionFailure {
+export function dependencyFailure(error: unknown): ExecutionFailure {
   if (error instanceof ExecutionFailure) return error;
 
   const details = errorDetails(error);
@@ -51,18 +50,17 @@ export function dependencyFailure(error: unknown, dependency: Dependency): Execu
   }
 
   if (timeouts.has(code) || details.name === "TimeoutError" || status === 408 || status === 504 ||
-      (dependency === "repository" && /^(Venció la reserva\b|timeout exceeded when trying to connect|Connection terminated due to connection timeout)/.test(message))) {
+      /^(Venció la reserva\b|timeout exceeded when trying to connect|Connection terminated due to connection timeout)/.test(message)) {
     return new ExecutionFailure("TIMEOUT", true);
   }
 
   // El repositorio todavía señala la ausencia de rúbrica con un Error sin código.
-  if (dependency === "repository" && message.startsWith("Rúbrica no disponible:")) {
+  if (message.startsWith("Rúbrica no disponible:")) {
     return new ExecutionFailure("DATA_NOT_FOUND", false);
   }
 
   const retryable = transient.has(code) || code === "ENOTFOUND" || /^0800[01367]$/.test(code) || status === 429 ||
     (typeof status === "number" && status >= 500 && status < 600) ||
-    (dependency === "repository" && message === "Connection terminated unexpectedly");
-  if (code === "LLM_ERROR" || code === "EXTERNAL_API_ERROR") return new ExecutionFailure(code, retryable);
-  return new ExecutionFailure(dependency === "strategist" ? "LLM_ERROR" : "EXTERNAL_API_ERROR", retryable);
+    message === "Connection terminated unexpectedly";
+  return new ExecutionFailure(code === "LLM_ERROR" ? code : "EXTERNAL_API_ERROR", retryable);
 }

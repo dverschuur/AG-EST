@@ -12,7 +12,7 @@ export function readFixture(name: string): unknown {
   return JSON.parse(readFileSync(new URL(name, fixtureDirectory), "utf8"));
 }
 
-export function readRequest(name: string): RequestEnvelope {
+function readRequest(name: string): RequestEnvelope {
   const value = readFixture(name);
   if (validateRequestEnvelope(value)) return value;
   assert.fail(`${name}: ${JSON.stringify(validateRequestEnvelope.errors)}`);

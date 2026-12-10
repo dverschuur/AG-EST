@@ -8,7 +8,7 @@ export interface Receipt {
   leaseMs: number;
 }
 
-export type Completed = Extract<ResponseEnvelope, { status: "completed" }>;
+type Completed = Extract<ResponseEnvelope, { status: "completed" }>;
 
 export interface Previous {
   id: string;
@@ -19,8 +19,8 @@ export interface Previous {
 export type Reservation =
   | { kind: "acquired"; previous: Previous | null; previousId: string | null; startedAt?: string; rubricId?: string }
   | { kind: "reply"; response: ResponseEnvelope }
-  | { kind: "busy" | "conflict"; id: string }
-  | { kind: "cached"; id: string; response: ResponseEnvelope };
+  | { kind: "busy" | "conflict" }
+  | { kind: "cached"; response: ResponseEnvelope };
 
 export interface Evaluation {
   criterio_id: string;
@@ -75,10 +75,10 @@ export interface Turn {
 }
 
 export function existingReservation(turn: Turn, hash: string): Reservation | undefined {
-  if (turn.state === "completed" && turn.hash !== hash) return { kind: "conflict", id: turn.id };
-  if (turn.active) return { kind: turn.hash === hash ? "busy" : "conflict", id: turn.id };
+  if (turn.state === "completed" && turn.hash !== hash) return { kind: "conflict" };
+  if (turn.active) return { kind: turn.hash === hash ? "busy" : "conflict" };
   if (turn.hash === hash && turn.response &&
       !(turn.response.status === "failed" && turn.response.error.retryable)) {
-    return { kind: "cached", id: turn.id, response: turn.response };
+    return { kind: "cached", response: turn.response };
   }
 }

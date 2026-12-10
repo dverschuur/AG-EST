@@ -48,7 +48,7 @@ function traceStore(deps: StrategistDependencies): TraceStore & { save(trace: Ex
       const current = turns.get(key(request));
       if (current) {
         if (current.request.business_profile_id !== request.business_profile_id) {
-          return { kind: "conflict", id: current.id };
+          return { kind: "conflict" };
         }
         current.active = current.state === "en_proceso" && (current.committing || current.lease > performance.now());
         const existing = existingReservation(current, hash);
@@ -166,7 +166,7 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
   const stale = () => needsInfo(["Actualice los hechos utilizados para cubrir la fecha operativa y la ventana de publicación."]);
   const external = (cause: unknown): ResponseEnvelope => {
     if (cause instanceof LeaseExpired) return failed("TIMEOUT", "Venció la reserva de ejecución.", true);
-    const { contractError } = dependencyFailure(cause, "repository");
+    const { contractError } = dependencyFailure(cause);
     console.error("AG-EST: dependencia de datos", { execution_id: executionId });
     return failed(contractError.code, contractError.message, contractError.retryable);
   };

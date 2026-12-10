@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import {
   correlation, decodeJson, healthPaths, invokePaths, mockInvokePath,
-  prepareEnvelope, readBody, send, sendFailure, timestamp
+  readBody, send, sendFailure, serializeEnvelope, timestamp
 } from "./transport.js";
 import { ExecutionFailure } from "../core/errors.js";
 
@@ -46,7 +46,7 @@ export function createGateway(n8nUrl = "http://127.0.0.1:5678", timeoutMs = 35_0
         send(res, 200, JSON.stringify(value));
         return;
       }
-      send(res, 200, prepareEnvelope(value, executionId, new ExecutionFailure("EXTERNAL_API_ERROR", true)).json);
+      send(res, 200, serializeEnvelope(value, executionId, new ExecutionFailure("EXTERNAL_API_ERROR", true)));
     } catch (error) {
       if (health) {
         send(res, 503, JSON.stringify({ status: "unavailable" }));

@@ -2,7 +2,7 @@ import type { ContextPack, Fact, JsonValue, RequestEnvelope } from "../contracts
 
 export interface Window { desde: string; hasta: string }
 
-export interface Topic {
+interface Topic {
   ref: string;
   nombre: string;
   clase: "item" | "promocion" | "institucional";
@@ -13,7 +13,7 @@ export interface Topic {
 
 export const nonblank = (value: unknown): value is string => typeof value === "string" && /\S/.test(value);
 export const unique = <T>(values: T[]): T[] => [...new Set(values)];
-export const normalize = (value: string): string => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const normalize = (value: string): string => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export const object = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 

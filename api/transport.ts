@@ -79,7 +79,7 @@ export function failure(executionId: string, startedAt: string,
   };
 }
 
-export function prepareEnvelope(value: unknown, executionId: string, invalid: ExecutionFailure) {
+export function serializeEnvelope(value: unknown, executionId: string, invalid: ExecutionFailure): string {
   let json: string;
   let response: unknown;
   try {
@@ -91,7 +91,7 @@ export function prepareEnvelope(value: unknown, executionId: string, invalid: Ex
   if (!validateResponseEnvelope(response) || response.execution_id !== executionId ||
       Date.parse(response.finished_at) < Date.parse(response.started_at)) throw invalid;
 
-  return { response, json };
+  return json;
 }
 
 export function sendFailure(res: ServerResponse, executionId: string, startedAt: string, error: ContractError): void {

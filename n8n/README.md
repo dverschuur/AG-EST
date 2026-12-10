@@ -1,6 +1,6 @@
 # Despliegue de AG-EST en Render
 
-El `Dockerfile` de raíz inicia un solo proceso Node en el puerto público de Render. El servicio atiende las tres rutas y ejecuta el núcleo directamente. La ruta real usa PostgreSQL y OpenRouter. El mock usa el contexto del fixture con fecha operativa del 11 de noviembre de 2026.
+El `Dockerfile` de raíz inicia n8n y el adaptador Node. El adaptador ocupa el puerto público de Render y reenvía las tres rutas a n8n. La invocación real usa PostgreSQL y OpenRouter. El mock usa el contexto del fixture con fecha operativa del 11 de noviembre de 2026.
 
 ## Preparar las cuentas
 
@@ -37,4 +37,4 @@ n8n carga los tipos de nodo de los workflows y ejecuta sus expresiones en el mot
 
 El heap antiguo de V8 se limita a 384 MiB para n8n y a 128 MiB para el adaptador TypeScript. El consumo total incluye memoria nativa, otras áreas del heap y los buffers de red. Comprueba el pico de RAM del servicio en Render durante el arranque, la prueba del mock y la primera invocación real.
 
-`Dockerfile.node` conserva el arranque directo de Node para diagnóstico local. El despliegue de entrega usa el Dockerfile de raíz con n8n.
+Para diagnosticar el núcleo directamente en local, usa `npm run build` y `npm start`.

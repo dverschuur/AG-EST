@@ -7,7 +7,7 @@ import { validateRequestEnvelope, validateResponseEnvelope } from "../contracts/
 import { lockTurn, transaction } from "./connection.js";
 import { contractTime, filterValidFacts, inputHash, type ExecutionTraceRecord } from "./trace.js";
 
-export type Reservation =
+type Reservation =
   | { kind: "started"; trace: ExecutionTraceRecord; previous: Previous | null }
   | { kind: "reply"; response: ResponseEnvelope };
 
@@ -31,7 +31,6 @@ interface Turn {
   started_at: Date;
   live: boolean;
   business_profile_id: string;
-  rubrica_id: string | null;
 }
 
 export async function beginExecution(request: RequestEnvelope,
@@ -51,7 +50,8 @@ export async function beginExecution(request: RequestEnvelope,
   let opened = false;
   const reserve = () => transaction(async client => {
     await lockTurn(client, execution_id, iteration);
-    const { rows: [turn] } = await client.query<Turn>(`SELECT t.*, i.output_generado, i.started_at, i.rubrica_id, i.business_profile_id,
+    const { rows: [turn] } = await client.query<Turn>(`SELECT t.invocacion_id, t.input_hash, t.estado,
+      i.output_generado, i.started_at, i.business_profile_id,
       t.lease_hasta > clock_timestamp() AS live FROM ag_est.turno t
       JOIN ag_est.invocacion i USING (invocacion_id)
       WHERE t.execution_id=$1 AND t.agent_id='AG-EST' AND t.iteration=$2 FOR UPDATE OF t`, [execution_id, iteration]);
