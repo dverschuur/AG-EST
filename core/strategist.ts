@@ -6,7 +6,7 @@ import { validateBriefOutput, validateRequestEnvelope, validateResponseEnvelope 
 import { inputHash } from "../db/trace.js";
 import { assemble } from "./assemble.js";
 import { dependencyFailure } from "./errors.js";
-import { buildEvidence, covers, getFocus, isDay, nonblank, object, publicationWindow, unique } from "./evidence.js";
+import { buildEvidence, filterPublicationFacts, getFocus, isDay, nonblank, object, publicationWindow, unique } from "./evidence.js";
 import { configuredModel, createStructuredClient, LlmError, llmTimeoutMs } from "./llm_client.js";
 import { parseRubric } from "./scoring.js";
 import { authorizedStrategySchema, strategySchema, type ModelOutput } from "./strategist_schema.js";
@@ -119,11 +119,11 @@ export function inputError(request: RequestEnvelope): string | undefined {
 
 function evidenceFor(request: RequestEnvelope, deps: StrategistDependencies, today: string) {
   const window = publicationWindow(request, today);
-  const facts = request.input.context_pack.facts;
-  const filtered = deps.filterValidFacts(structuredClone(facts), today);
-  const selected = new Set(filtered.valid.map((fact: Fact) => fact.id));
-  const evidence = buildEvidence(request, facts.filter(fact => selected.has(fact.id) &&
-    covers(fact.vigencia, { desde: today, hasta: today }) && !!window && covers(fact.vigencia, window)), window, today);
+  const pack = request.input.context_pack;
+  const filtered = deps.filterValidFacts(structuredClone(pack.facts), today);
+  const selected = new Set(filtered.valid.map(fact => fact.id));
+  const facts = window ? filterPublicationFacts(pack, pack.facts.filter(fact => selected.has(fact.id)), today, window) : [];
+  const evidence = buildEvidence(request, facts, window, today);
   return { window, evidence, ...getFocus(request, evidence.topics) };
 }
 
@@ -249,7 +249,7 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
               empresa: pack.empresa, industria: pack.industria, objetivos: evidence.objectives,
               audiencia: evidence.audiences, tono: pack.tono, restricciones: pack.restricciones,
               facts: [...evidence.factsById.values()], gaps: pack.gaps,
-              interpretacion_solicitud: pack.interpretacion_solicitud,
+              interpretacion_solicitud: pack.interpretacion_solicitud, fecha_referencia: pack.fecha_referencia ?? today,
               temas: indices.map(index => ({ ...evidence.topics[index], index }))
             },
             rubrica: { rubrica_id: rubric.rubrica_id, criterios: rubric.criterios },
@@ -267,7 +267,7 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
                 }
                 trace.response = needsInfo(unique(generated.missing_info));
               } else {
-                const assembled = assemble(generated, { request, evidence, rubric, window, today, topicIndices: indices, previous });
+                const assembled = assemble(generated, { request, evidence, rubric, window, topicIndices: indices, previous });
                 if (!validateBriefOutput(assembled.output)) {
                   throw new LlmError("LLM_ERROR", "La estrategia no cumple el contrato de salida.", true, true);
                 }

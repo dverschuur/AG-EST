@@ -55,6 +55,25 @@ export function publicationWindow(request: RequestEnvelope, today: string): Wind
   return { desde: bounds[0] ?? today, hasta: bounds.at(-1) ?? today };
 }
 
+export function filterPublicationFacts(pack: ContextPack, facts: Fact[], today: string, window: Window): Fact[] {
+  const operativeDay = { desde: today, hasta: today };
+  const reference = pack.fecha_referencia ?? today;
+  const promotionIds = new Set(pack.promociones_vigentes.flatMap(promo => promo.fact_ids));
+  const promotionRefs = new Set(pack.promociones_vigentes.map(promo => promo.promo_id));
+  return facts.filter(fact => {
+    const { vigencia, tipo, fuente } = fact;
+    if (!covers(vigencia, operativeDay)) return false;
+    if (promotionIds.has(fact.id) || promotionRefs.has(fuente.ref) || tipo === "descuento" || tipo === "promocion" ||
+        fuente.tabla === "promocion" || fuente.tabla === "promocion_alcance") {
+      return covers(vigencia, window);
+    }
+    // Una foto de catálogo acredita el día consultado y no predice inventario ni precios.
+    const catalogSnapshot = fuente.tabla === "item_catalogo" && vigencia.desde === vigencia.hasta &&
+      (tipo === "precio" || tipo === "disponibilidad");
+    return !catalogSnapshot || vigencia.desde === reference;
+  });
+}
+
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter(nonblank) : [];
 }

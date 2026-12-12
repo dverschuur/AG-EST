@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { validateRequestEnvelope } from "../contracts/validate.js";
 import { createStrategyMock, fixtureDate, score } from "../mocks/strategy.js";
-import { assertCompleted, assertFailure, clinic, retail, revision, startMock } from "./helpers.js";
+import { assertCompleted, assertFailure, auditFinding, clinic, retail, retailForWeekend, revision, startMock } from "./helpers.js";
 
 test("TC-01 · BP-001 entrega tres ideas puntuadas y un brief sustentado", async (t) => {
   const invoke = await startMock(t);
@@ -118,6 +118,20 @@ test("TC-05 · F3 excluye evidencia caducada y productos agotados", async (t) =>
   });
 });
 
+test("BP-001 · el mock acepta catálogo del día para el fin de semana y excluye la promoción corta", async (t) => {
+  const invoke = await startMock(t);
+  const request = retailForWeekend();
+  request.user_request += " Menciona la promoción solo si está vigente.";
+  const result = await invoke(request);
+  assertCompleted(result, request);
+  assert.deepEqual(result.output.brief.fact_ids, ["F-ITEM-PRD0254-DISPONIBLE"]);
+  assert.doesNotMatch(JSON.stringify(result.output), /F-PROMO-003/);
+
+  const required = await invoke({ ...request, user_request: "Anuncia la promoción PROMO-003 para este fin de semana." });
+  assert.equal(required.status, "needs_info");
+  assert.match(required.output.missing_info.join(" "), /promoción vigente/);
+});
+
 test("TC-06 · revisa el brief y registra el hallazgo en la iteración 2", async (t) => {
   const strategy = createStrategyMock();
   const invoke = await startMock(t, strategy);
@@ -126,6 +140,7 @@ test("TC-06 · revisa el brief y registra el hallazgo en la iteración 2", async
   assertCompleted(first, original);
 
   const request = revision();
+  request.input.hallazgos = [auditFinding];
   const updated = await invoke(request);
   assertCompleted(updated, request);
   assert.equal(updated.execution_id, first.execution_id);

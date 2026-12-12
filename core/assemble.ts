@@ -65,12 +65,12 @@ function correctionsFor(candidate: Candidate, compared: JsonObject, previous: Pr
 }
 
 export function assemble(result: ModelOutput, input: {
-  request: RequestEnvelope; evidence: Evidence; rubric: Rubric; window: Window; today: string;
+  request: RequestEnvelope; evidence: Evidence; rubric: Rubric; window: Window;
   topicIndices: number[]; previous: Previous | null;
 }): {
   output: BriefOutput; dataSources: [DataSource, ...DataSource[]]; ideas: TracedIdea[]; corrections: Correction[];
 } {
-  const { request, evidence, rubric, window, today, topicIndices, previous } = input;
+  const { request, evidence, rubric, window, topicIndices, previous } = input;
   const { factsById, audiences, objectives, topics } = evidence;
   const { tono, restricciones } = request.input.context_pack;
   if (!tono || result.ideas.length !== 3 || result.missing_info.length > 0 ||
@@ -115,9 +115,6 @@ export function assemble(result: ModelOutput, input: {
     const getFact = (id: string) => factsById.get(id) ?? invalid("La referencia de un hecho no es admisible.");
     const allFacts = allIds.map(getFact);
     const coversWindow = (inclusive: boolean) => allFacts.every(fact => covers(fact.vigencia, window, inclusive));
-    if (!coversWindow(true) || !allFacts.every(fact => covers(fact.vigencia, { desde: today, hasta: today }))) {
-      invalid("Los hechos usados deben cubrir la fecha operativa y toda la ventana de publicación.");
-    }
     const message = [...publicIds.map(id => getFact(id).texto), ...topic.condiciones].join("\n");
     const cta = callsToAction[candidate.brief.cta];
     if (violatesPhrases(`${message}\n${cta}`, restricciones)) invalid("La propuesta contradice una restricción de publicación.");

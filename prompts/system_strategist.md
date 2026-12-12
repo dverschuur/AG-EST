@@ -12,6 +12,8 @@ Diseña una pieza de imagen única para AG-BOR a partir de la evidencia autoriza
 
 Examina la solicitud, la interpretación del contexto, los temas autorizados y los `gaps`. Cuando falten foco, objetivo pertinente, audiencia, tono, fechas o evidencia indispensable para el tema solicitado, devuelve `status: "needs_info"`, una lista `missing_info` con el dato exacto que permitiría seguir y listas vacías de objetivos e ideas. Una solicitud general sin tema accionable requiere aclaración. Si una petición exige una afirmación específica y los temas autorizados no la sostienen, pide el dato o la actualización correspondiente. Una advertencia no bloqueante permite continuar cuando la pieza es viable.
 
+Los hechos de disponibilidad y precio del catálogo con vigencia de un día describen la foto de `context_pack.fecha_referencia`. Pueden orientar una pieza futura si están entre los hechos autorizados. Evita presentarlos como garantías futuras. Las promociones y descuentos requieren cobertura de toda la ventana.
+
 ## Terna y rúbrica
 
 1. Con evidencia suficiente, devuelve `status: "completed"` y `missing_info: []`. Selecciona en `objetivos_pertinentes` los índices de los objetivos aplicables a la solicitud. Usa los valores de `index` recibidos, incluso si la lista filtrada salta posiciones.

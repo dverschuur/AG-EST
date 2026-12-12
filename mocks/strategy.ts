@@ -3,6 +3,7 @@ import type {
   Brief, ContextPack, ContractError, Fact, Idea, RequestEnvelope, ResponseEnvelope,
 } from "../contracts/models.js";
 import { validateRequestEnvelope } from "../contracts/validate.js";
+import { covers, filterPublicationFacts, publicationWindow } from "../core/evidence.js";
 
 type Completed = Extract<ResponseEnvelope, { status: "completed" }>;
 type Grade = 0 | 1 | 2;
@@ -43,13 +44,6 @@ const generateFixtureDrafts: Generate = async ({ itemName, audienceInterest, fin
     { title: `Invitación a consultar sobre ${itemName}`, usesAudienceInterest: false },
   ];
 };
-
-function admissibleFacts(pack: ContextPack, from: string, through: string): Fact[] {
-  const excluded = new Set(pack.restricciones.no_vigentes?.map(({ ref }) => ref));
-  return pack.facts.filter(({ fuente, vigencia }) =>
-    !excluded.has(fuente.ref) && vigencia.desde !== null && vigencia.hasta !== null &&
-    vigencia.desde <= from && vigencia.hasta >= through);
-}
 
 function availability(pack: ContextPack, facts: Fact[]): Fact | undefined {
   for (const item of pack.items_foco) {
@@ -112,12 +106,13 @@ export function createStrategyMock({
       (campo !== "promociones_vigentes" || asksPromotion));
     if (gap) return ask(`¿Puedes completar la evidencia del perfil? ${gap.detalle}`);
 
-    const window = pack.interpretacion_solicitud?.ventana;
-    const from = window && typeof window === "object" && !Array.isArray(window) &&
-      typeof window.desde === "string" && window.desde < date ? window.desde : date;
-    const through = window && typeof window === "object" && !Array.isArray(window) &&
-      typeof window.hasta === "string" && window.hasta > date ? window.hasta : date;
-    const facts = admissibleFacts(pack, from, through);
+    const window = publicationWindow(value, date);
+    if (!window) return ask("¿Cuáles son las fechas válidas de inicio y fin de la publicación?");
+    const from = window.desde < date ? window.desde : date;
+    const through = window.hasta > date ? window.hasta : date;
+    const excluded = new Set(pack.restricciones.no_vigentes?.map(({ ref }) => ref));
+    const facts = filterPublicationFacts(pack, pack.facts, date, window)
+      .filter(({ id, fuente }) => !excluded.has(id) && !excluded.has(fuente.ref));
     const item = availability(pack, facts);
     if (!item) return ask("¿Qué producto o servicio tiene disponibilidad confirmada para la publicación?");
     const promo = asksPromotion ? promotion(pack, facts, item, from, through) : undefined;
@@ -154,9 +149,11 @@ export function createStrategyMock({
     }
 
     const publicIds: Brief["fact_ids"] = [item.id, ...(promo?.fact_ids ?? [])];
+    const validity = facts.filter(fact => fact.id === objectiveFact.id || publicIds.includes(fact.id))
+      .every(fact => covers(fact.vigencia, window)) ? 2 : 1;
     const makeIdea = (draft: Draft, id: Idea["id"]): Idea => ({
       id, titulo: draft.title, objetivo: objective.texto, audiencia: audienceName,
-      formato: "4:5", puntaje: score([objective.prioridad === 1 ? 2 : 1, draft.usesAudienceInterest ? 2 : 1, 2, 2]),
+      formato: "4:5", puntaje: score([objective.prioridad === 1 ? 2 : 1, draft.usesAudienceInterest ? 2 : 1, validity, 2]),
       fact_ids: [objectiveFact.id, ...publicIds],
     });
     const ideas: [Idea, Idea, Idea] = [

@@ -22,6 +22,19 @@ export const retail = () => readRequest("request_bp001_retail.json");
 export const clinic = () => readRequest("request_bp002_clinica.json");
 export const revision = () => readRequest("request_iteration2_rejected.json");
 
+export function retailForWeekend() {
+  const request = retail();
+  request.user_request = "Crea una imagen 4:5 con disponibilidad y precio del Conjunto deportivo DryMove para este fin de semana.";
+  request.input.context_pack.interpretacion_solicitud!.ventana = {
+    desde: "2026-11-14", hasta: "2026-11-15",
+  };
+  return request;
+}
+
+export const auditFinding = {
+  criterio: "estrategia", detalle: "Priorizar una ficha visual del producto.", severidad: "media",
+};
+
 export async function post(url: string, body: string, timeout = 5_000): Promise<ResponseEnvelope> {
   const response = await fetch(url, {
     method: "POST", headers: { "Content-Type": "application/json" }, body,

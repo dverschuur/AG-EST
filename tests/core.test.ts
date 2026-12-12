@@ -10,7 +10,7 @@ import { Pool } from "pg";
 import { createHttpServer } from "../api/server.js";
 import type { Fact, RequestEnvelope, ResponseEnvelope } from "../contracts/models.js";
 import { validateResponseEnvelope } from "../contracts/validate.js";
-import { assertCompleted, assertFailure, clinic, post, retail, revision } from "./helpers.js";
+import { assertCompleted, assertFailure, auditFinding, clinic, post, retail, retailForWeekend, revision } from "./helpers.js";
 
 type Trace = {
   receipt: { request: RequestEnvelope };
@@ -46,10 +46,10 @@ function provider(body: unknown): Response {
   return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(body) } }] });
 }
 
-function candidates({ context_pack: pack, iteration }: ModelInput, inventedFact?: string) {
+function candidates({ context_pack: pack, iteration }: ModelInput, extraFact?: string) {
   const topic = pack.temas[0]!;
   const revised = iteration === 2;
-  const evidence = inventedFact ? [...topic.obligatorios, inventedFact] : topic.obligatorios;
+  const evidence = extraFact ? [...topic.obligatorios, extraFact] : topic.obligatorios;
   const compositions = revised ? ["lista", "ficha", "dato_central"] : ["pregunta_respuesta", "ficha", "lista"];
   return {
     status: "completed", missing_info: [], objetivos_pertinentes: [0],
@@ -169,12 +169,36 @@ test("A3 · estrategia real con transporte de LLM y persistencia simulados", {
     assert.doesNotMatch(JSON.stringify(result.output), /(?:20|90)\s*%|PROMO-003|DESCUENTO-INVENTADO/i);
   });
 
+  await t.test("BP-001 · conserva disponibilidad y precio del día para una publicación futura", async subtest => {
+    const price = "F-ITEM-PRD0254-PRECIO";
+    const core = setup(subtest, executeStrategist, filterDatedFacts, data => provider(candidates(data, price)));
+    const request = retailForWeekend();
+    const result = await core.invoke(request);
+    assertCompleted(result, request);
+    assert.deepEqual(result.output.brief.fact_ids, ["F-ITEM-PRD0254-DISPONIBLE", price]);
+    assert.doesNotMatch(JSON.stringify(result.output), /F-PROMO-003/);
+    assert.equal(core.traces[0]!.ideas[0]!.evaluaciones[2]!.nota, 1);
+
+    const requiredOffer = await core.invoke({
+      ...request, execution_id: "QA-CORE-WEEKEND-PROMO", user_request: "Anuncia PROMO-003 para este fin de semana.",
+    });
+    assert.equal(requiredOffer.status, "needs_info");
+    assert.match(requiredOffer.output.missing_info.join(" "), /ventana de publicación/);
+
+    const stale = retailForWeekend();
+    stale.execution_id = "QA-CORE-WEEKEND-STALE";
+    stale.input.context_pack.fecha_referencia = "2026-11-10";
+    assert.equal((await core.invoke(stale)).status, "needs_info");
+    assert.equal(core.fetchMock.mock.callCount(), 1);
+  });
+
   await t.test("TC-06 · la estrategia corregida conserva hallazgo, cambio e IDs", async (subtest) => {
     const core = setup(subtest, executeStrategist, filterDatedFacts);
     const original = retail();
     const first = await core.invoke(original);
     assertCompleted(first, original);
     const request = revision();
+    request.input.hallazgos = [auditFinding];
     const result = await core.invoke(request);
     assertCompleted(result, request);
     assert.equal(result.output.idea_seleccionada.id, "I2");
@@ -241,11 +265,13 @@ test("HTTP → PostgreSQL · una traza por recepción, evidencia por idea y una 
   const address = server.address();
   assert.ok(address && typeof address !== "string");
   const endpoint = `http://127.0.0.1:${address.port}/webhook/ag-est/invoke`;
-  const request = retail();
+  const request = retailForWeekend();
   const id = request.execution_id = "QA-PG-" + randomUUID();
   const pack = request.input.context_pack;
   pack.fecha_referencia = new Date(Date.now() - 4 * 3600_000).toISOString().slice(0, 10);
   for (const fact of pack.facts) fact.vigencia = { desde: pack.fecha_referencia, hasta: pack.fecha_referencia };
+  const tomorrow = new Date(Date.parse(pack.fecha_referencia) + 86_400_000).toISOString().slice(0, 10);
+  pack.interpretacion_solicitud!.ventana = { desde: tomorrow, hasta: tomorrow };
 
   const [original, duplicate] = await Promise.all([
     post(endpoint, JSON.stringify(request)),
@@ -256,6 +282,7 @@ test("HTTP → PostgreSQL · una traza por recepción, evidencia por idea y una 
   const revised = revision();
   revised.execution_id = id;
   revised.input.context_pack = pack;
+  revised.input.hallazgos = [auditFinding];
   const result = await post(endpoint, JSON.stringify(revised));
   assertCompleted(result, revised);
   assert.equal(result.output.idea_seleccionada.id, "I2");
