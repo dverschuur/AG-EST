@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { BriefOutput, DataSource, Fact, Idea, JsonObject, RequestEnvelope } from "../contracts/models.js";
 import { buildEvidence, covers, nonblank, unique, type Window } from "./evidence.js";
-import { LlmError } from "./llm_client.js";
+import { LlmError, type ValidationIssue } from "./llm_client.js";
 import { scoreIdea, violatesPhrases, type Rubric } from "./scoring.js";
 import { angles, callsToAction, compositions, type Candidate, type ModelOutput } from "./strategist_schema.js";
 import type { Correction, Previous, TracedIdea } from "./trace.js";
@@ -9,8 +9,8 @@ import type { Correction, Previous, TracedIdea } from "./trace.js";
 type Evidence = ReturnType<typeof buildEvidence>;
 const ideaIds = ["I1", "I2", "I3"] as const;
 
-function invalid(detail: string): never {
-  throw new LlmError("LLM_ERROR", detail, true, true);
+function invalid(field: string, detail: string, ids?: Omit<ValidationIssue, "field">): never {
+  throw new LlmError("LLM_ERROR", `${field}: ${detail}`, true, true, { field, ...ids });
 }
 
 function sameSet<T>(actual: T[], expected: T[]): boolean {
@@ -20,7 +20,7 @@ function sameSet<T>(actual: T[], expected: T[]): boolean {
 
 function refs(ids: string[]): [string, ...string[]] {
   const [first, ...rest] = ids;
-  if (!first) invalid("La idea no tiene evidencia trazable.");
+  if (!first) invalid("fact_ids", "La idea no tiene evidencia trazable.");
   return [first, ...rest];
 }
 
@@ -41,25 +41,25 @@ function sources(facts: Fact[], request: RequestEnvelope, rubric: Rubric): [Data
 }
 
 function correctionsFor(candidate: Candidate, compared: JsonObject, previous: Previous | null,
-  request: RequestEnvelope, allowed: string[]): Correction[] {
+  request: RequestEnvelope, publicIds: string[], position: number): Correction[] {
   const findings = request.input.hallazgos;
+  const field = `ideas[${position}].correcciones`;
   if (!sameSet(candidate.correcciones.map(entry => entry.posicion), findings.map((_, index) => index))) {
-    invalid("Cada hallazgo requiere un registro de corrección por candidato.");
+    invalid(field, "Cada hallazgo requiere un registro de corrección por candidato.");
   }
-  return candidate.correcciones.map(entry => {
+  return candidate.correcciones.map((entry, index) => {
     const original = findings[entry.posicion];
     const actualChanges = previous && entry.campos.every(field => Object.hasOwn(previous.proposal, field) &&
       !isDeepStrictEqual(previous.proposal[field], compared[field]));
     if (original === undefined || !previous || entry.campos.length === 0 || !actualChanges ||
-        new Set(entry.campos).size !== entry.campos.length || entry.fact_ids.length === 0 ||
-        new Set(entry.fact_ids).size !== entry.fact_ids.length || !entry.fact_ids.every(id => allowed.includes(id))) {
-      invalid("Una corrección debe identificar un cambio comprobable y evidencia de la idea.");
+        new Set(entry.campos).size !== entry.campos.length) {
+      invalid(`${field}[${index}].campos`, "Una corrección debe identificar un cambio comprobable.");
     }
     const change = entry.campos.map(field =>
       `${field} de ${JSON.stringify(previous.proposal[field])} a ${JSON.stringify(compared[field])}`).join(", ");
     return {
       posicion: entry.posicion, hallazgo_original: original,
-      cambio: change, fact_ids: entry.fact_ids, resultado: "aplicada"
+      cambio: change, fact_ids: publicIds, resultado: "aplicada"
     };
   });
 }
@@ -67,31 +67,34 @@ function correctionsFor(candidate: Candidate, compared: JsonObject, previous: Pr
 export function assemble(result: ModelOutput, input: {
   request: RequestEnvelope; evidence: Evidence; rubric: Rubric; window: Window;
   topicIndices: number[]; previous: Previous | null;
+  format: Candidate["brief"]["formato"] | undefined;
+  retainedFactIds: string[] | undefined;
 }): {
   output: BriefOutput; dataSources: [DataSource, ...DataSource[]]; ideas: TracedIdea[]; corrections: Correction[];
 } {
-  const { request, evidence, rubric, window, topicIndices, previous } = input;
+  const { request, evidence, rubric, window, topicIndices, previous, format, retainedFactIds } = input;
   const { factsById, audiences, objectives, topics } = evidence;
   const { tono, restricciones } = request.input.context_pack;
   if (!tono || result.ideas.length !== 3 || result.missing_info.length > 0 ||
       new Set(result.ideas.map(idea => JSON.stringify([idea.angulo, idea.composicion]))).size !== 3) {
-    invalid("Se requieren tres candidatos diferenciados por ángulo o composición.");
+    invalid("ideas", "Se requieren tres candidatos diferenciados por ángulo o composición.");
   }
   const relevant = result.objetivos_pertinentes.map(index =>
-    objectives.find(objective => objective.index === index) ?? invalid("Objetivo pertinente fuera del contexto autorizado."));
-  if (new Set(relevant).size !== relevant.length) invalid("Se repite un objetivo pertinente.");
-  const allowedFormat = unique(request.user_request.match(/\b(?:1:1|4:5)\b/g) ?? []);
+    objectives.find(objective => objective.index === index) ??
+      invalid("objetivos_pertinentes", "Objetivo pertinente fuera del contexto autorizado."));
+  if (new Set(relevant).size !== relevant.length) invalid("objetivos_pertinentes", "Se repite un objetivo pertinente.");
   const evaluated = result.ideas.map((candidate, position) => {
+    const path = `ideas[${position}]`;
     const goal = relevant.find(objective => objective.index === candidate.objetivo) ??
-      invalid(`ideas[${position}].objetivo debe ser un índice autorizado incluido en objetivos_pertinentes.`);
+      invalid(`${path}.objetivo`, "Usa un índice autorizado incluido en objetivos_pertinentes.");
     const audience = audiences.find(segment => segment.index === candidate.audiencia) ??
-      invalid(`ideas[${position}].audiencia debe usar el index de un segmento autorizado.`);
+      invalid(`${path}.audiencia`, "Usa el índice de un segmento autorizado.");
     const topic = topics[candidate.brief.tema];
     if (!topic || !topicIndices.includes(candidate.brief.tema)) {
-      invalid(`ideas[${position}].brief.tema debe usar el index de un tema autorizado.`);
+      invalid(`${path}.brief.tema`, "Usa el índice de un tema autorizado.");
     }
-    if (allowedFormat.length === 1 && candidate.brief.formato !== allowedFormat[0]) {
-      invalid("El formato propuesto difiere del solicitado.");
+    if (format && candidate.brief.formato !== format) {
+      invalid(`${path}.brief.formato`, `Usa el formato solicitado ${format}.`);
     }
     const focus = candidate.enfoque_audiencia;
     if (focus) {
@@ -99,25 +102,29 @@ export function assemble(result: ModelOutput, input: {
         Array.isArray(criterion.parametros.campos) && criterion.parametros.campos.includes(focus.campo));
       const values = audience[focus.campo as keyof typeof audience];
       if (!supported || !nonblank(focus.valor) || !Array.isArray(values) || !values.includes(focus.valor)) {
-        invalid("El enfoque de audiencia debe citar un valor literal del segmento elegido.");
+        invalid(`${path}.enfoque_audiencia`, "Cita un valor literal del segmento elegido.");
       }
     }
-    const wanted = candidate.brief.fact_ids;
-    const publicIds = [...topic.obligatorios, ...topic.opcionales.filter(id => wanted.includes(id))];
+    const wanted = candidate.brief.fact_ids_opcionales;
+    const allowed = retainedFactIds ? topic.opcionales.filter(id => retainedFactIds.includes(id)) : topic.opcionales;
+    const unexpectedIds = unique(wanted.filter(id => !allowed.includes(id)));
+    const duplicateIds = unique(wanted.filter((id, index) => wanted.indexOf(id) < index));
+    if (unexpectedIds.length || duplicateIds.length) {
+      invalid(`${path}.brief.fact_ids_opcionales`, "Selecciona solo hechos opcionales autorizados del tema, sin repetirlos.",
+        { unexpectedIds, duplicateIds });
+    }
+    const publicIds = retainedFactIds ?? unique([...topic.obligatorios, ...topic.opcionales.filter(id => wanted.includes(id))]);
     const strategicIds = unique([...goal.fact_ids, ...audience.fact_ids]);
     const allIds = unique([...strategicIds, ...publicIds]);
-    if (!sameSet(wanted, publicIds) || !sameSet(candidate.justificacion_estrategica.fact_ids, allIds)) {
-      invalid("Las referencias del mensaje y de la justificación no coinciden con la evidencia de su tema y estrategia.");
-    }
     if (!sameSet(candidate.evaluaciones.map(row => row.criterio_id), rubric.criterios.map(row => row.criterio_id))) {
-      invalid("Cada criterio exige una nota entera del modelo por candidato.");
+      invalid(`${path}.evaluaciones`, "Cada criterio exige una sola nota por candidato.");
     }
-    const getFact = (id: string) => factsById.get(id) ?? invalid("La referencia de un hecho no es admisible.");
+    const getFact = (id: string) => factsById.get(id) ?? invalid(`${path}.brief.fact_ids`, "La referencia no es admisible.");
     const allFacts = allIds.map(getFact);
     const coversWindow = (inclusive: boolean) => allFacts.every(fact => covers(fact.vigencia, window, inclusive));
     const message = [...publicIds.map(id => getFact(id).texto), ...topic.condiciones].join("\n");
     const cta = callsToAction[candidate.brief.cta];
-    if (violatesPhrases(`${message}\n${cta}`, restricciones)) invalid("La propuesta contradice una restricción de publicación.");
+    if (violatesPhrases(`${message}\n${cta}`, restricciones)) invalid(`${path}.brief`, "La propuesta contradice una restricción de publicación.");
     const score = scoreIdea(rubric, {
       objective: goal, relevant, audience, focus, window, factIds: allIds, coversWindow,
       angle: candidate.angulo, composition: candidate.composicion,
@@ -134,7 +141,7 @@ export function assemble(result: ModelOutput, input: {
       audiencia: audience.label, enfoque_audiencia: focus,
       formato: candidate.brief.formato, cta: candidate.brief.cta, evidencia: [...publicIds].sort()
     };
-    const corrections = correctionsFor(candidate, compared, previous, request, allIds);
+    const corrections = correctionsFor(candidate, compared, previous, request, publicIds, position);
     const brief: BriefOutput["brief"] = {
       tipo_pieza: "imagen_unica", formato: candidate.brief.formato,
       mensaje_clave: message, cta, tono, restricciones, fact_ids: refs(publicIds)

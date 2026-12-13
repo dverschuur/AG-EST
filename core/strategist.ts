@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { setTimeout as delay } from "node:timers/promises";
-import type { ContractError, Fact, RequestEnvelope, ResponseEnvelope } from "../contracts/models.js";
+import type { Brief, ContractError, Fact, RequestEnvelope, ResponseEnvelope } from "../contracts/models.js";
 import { validateBriefOutput, validateRequestEnvelope, validateResponseEnvelope } from "../contracts/validate.js";
 import { inputHash } from "../db/trace.js";
 import { assemble } from "./assemble.js";
@@ -127,6 +127,45 @@ function evidenceFor(request: RequestEnvelope, deps: StrategistDependencies, tod
   return { window, evidence, ...getFocus(request, evidence.topics) };
 }
 
+function editorialFormat(request: RequestEnvelope) {
+  const mentioned = (text: string) => unique(text.match(/\b(?:1:1|4:5)\b/g) ?? []) as Brief["formato"][];
+  const findings = request.input.hallazgos;
+  const formatFindings = findings.flatMap(finding => {
+    const text = typeof finding === "string" ? finding : finding.detalle;
+    if (!nonblank(text) || (!/\bformato\b/iu.test(text) &&
+        (typeof finding === "string" || finding.criterio !== "formato"))) return [];
+    const ratios = mentioned(text);
+    const target = ratios.length === 1 ? ratios[0] : text.match(/\ba\s+(1:1|4:5)\b/iu)?.[1] as Brief["formato"] | undefined;
+    return target ? [{ target, keepEvidence: /\b(?:manten\p{L}*|conserv\p{L}*|misma)\b[^.!?]*\bevidencia\b/iu.test(text) }] : [];
+  });
+  const auditFormats = unique(formatFindings.map(finding => finding.target));
+  const original = mentioned(request.user_request);
+  return {
+    format: auditFormats.length === 1 ? auditFormats[0] : original.length === 1 ? original[0] : undefined,
+    keepEvidence: findings.length === 1 && formatFindings[0]?.keepEvidence === true
+  };
+}
+
+function reuseEvidence(previous: Previous, evidence: ReturnType<typeof buildEvidence>, indices: number[]) {
+  const { brief, idea_seleccionada: winner } = previous.response.output;
+  const retainedFactIds = brief.fact_ids;
+  const objective = evidence.objectives.find(goal => goal.texto === winner.objetivo &&
+    goal.fact_ids.every(id => winner.fact_ids.includes(id)));
+  const audience = evidence.audiences.find(segment => segment.label === winner.audiencia &&
+    segment.fact_ids.every(id => winner.fact_ids.includes(id)));
+  const topics = indices.filter(index => {
+    const topic = evidence.topics[index]!;
+    return topic.obligatorios.every(id => retainedFactIds.includes(id)) &&
+      retainedFactIds.every(id => topic.obligatorios.includes(id) || topic.opcionales.includes(id));
+  });
+  if (!objective || !audience || topics.length === 0 ||
+      unique([...objective.fact_ids, ...audience.fact_ids, ...retainedFactIds]).length !== winner.fact_ids.length) return;
+  return {
+    evidence: { ...evidence, objectives: [objective], audiences: [audience] },
+    indices: topics, retainedFactIds
+  };
+}
+
 function cachedFactsValid(request: RequestEnvelope, deps: StrategistDependencies,
   output: Extract<ResponseEnvelope, { status: "completed" }>["output"]): boolean {
   const { evidence, indices } = evidenceFor(request, deps, timestamp().slice(0, 10));
@@ -216,7 +255,11 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
       trace.response = failed("DATA_NOT_FOUND", "Falta una estrategia previa completada para este perfil y ejecución.");
     } else {
       const today = timestamp().slice(0, 10);
-      const { window, evidence, indices, missing } = evidenceFor(request, deps, today);
+      const prepared = evidenceFor(request, deps, today);
+      const { window, missing } = prepared;
+      const { format, keepEvidence } = editorialFormat(request);
+      const retained = keepEvidence && previous ? reuseEvidence(previous, prepared.evidence, prepared.indices) : undefined;
+      const { evidence, indices } = retained ?? prepared;
       const missingInfo = unique([
         ...pack.gaps.filter(gap => gap.bloqueante).map(gap =>
           [gap.campo, gap.detalle].filter(nonblank).join(" · ") || gap.codigo || "Falta resolver un dato esencial del contexto."),
@@ -225,7 +268,8 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
         ...(evidence.audiences.length === 0 ? ["Identifique el segmento de audiencia destinatario."] : []),
         ...(!pack.tono || Object.keys(pack.tono).length === 0 ? ["Indique el tono que debe usar la pieza."] : []),
         ...(!window ? ["Indique las fechas válidas de inicio y fin de la publicación."] : []),
-        ...(missing ? [missing] : indices.length === 0 ? ["Aporte hechos publicables vigentes para el tema solicitado."] : [])
+        ...(missing ? [missing] : indices.length === 0 ? ["Aporte hechos publicables vigentes para el tema solicitado."] : []),
+        ...(keepEvidence && !retained ? ["Actualice la evidencia de la estrategia anterior para poder conservarla."] : [])
       ]);
       if (missingInfo.length > 0 || !window) {
         trace.response = needsInfo(missingInfo);
@@ -239,7 +283,8 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
           const providerSchema = authorizedStrategySchema(
             evidence.objectives.map(objective => objective.index),
             evidence.audiences.map(audience => audience.index),
-            indices
+            indices,
+            format
           );
           const generate = await createStructuredClient<ModelOutput>(strategySchema, providerSchema);
           const data = {
@@ -254,22 +299,29 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
             },
             rubrica: { rubrica_id: rubric.rubrica_id, criterios: rubric.criterios },
             fecha_operativa: today, ventana_publicacion: window,
+            formato_solicitado: format ?? null, conservar_evidencia: !!retained,
             estrategia_anterior: previous?.proposal ?? null
           };
           let repair: string | null = null;
           for (let attempt = 0; attempt < 2; attempt++) {
+            let generationId: string | null = null;
             try {
-              const generated = await generate({ ...data, correccion_de_salida: repair });
+              const generated = await generate({ ...data, correccion_de_salida: repair }, id => { generationId = id; });
               if (generated.status === "needs_info") {
                 if (generated.ideas.length > 0 || generated.objetivos_pertinentes.length > 0 ||
                     generated.missing_info.length === 0 || !generated.missing_info.every(nonblank)) {
-                  throw new LlmError("LLM_ERROR", "needs_info requiere una lista concreta de datos faltantes.", true, true);
+                  throw new LlmError("LLM_ERROR", "needs_info requiere una lista concreta de datos faltantes.", true, true,
+                    { field: "missing_info" });
                 }
                 trace.response = needsInfo(unique(generated.missing_info));
               } else {
-                const assembled = assemble(generated, { request, evidence, rubric, window, topicIndices: indices, previous });
+                const assembled = assemble(generated, {
+                  request, evidence, rubric, window, topicIndices: indices, previous, format,
+                  retainedFactIds: retained?.retainedFactIds
+                });
                 if (!validateBriefOutput(assembled.output)) {
-                  throw new LlmError("LLM_ERROR", "La estrategia no cumple el contrato de salida.", true, true);
+                  throw new LlmError("LLM_ERROR", "La estrategia no cumple el contrato de salida.", true, true,
+                    { field: validateBriefOutput.errors?.[0]?.instancePath || "output" });
                 }
                 if (today !== timestamp().slice(0, 10) && !cachedFactsValid(request, deps, assembled.output)) {
                   trace.response = stale();
@@ -284,6 +336,18 @@ export async function executeStrategist(request: RequestEnvelope, deps: Strategi
               }
               break;
             } catch (error) {
+              if (error instanceof LlmError && error.issue) {
+                const { field, unexpectedIds = [], duplicateIds = [] } = error.issue;
+                const known = new Set(pack.facts.map(fact => fact.id));
+                const loggable = (id: string) => known.has(id) && /^[\w.:-]{1,96}$/u.test(id);
+                console.warn(JSON.stringify({
+                  event: "ag_est.model_validation_failed", execution_id: executionId,
+                  iteration: request.iteration, attempt: attempt + 1, generation_id: generationId,
+                  field, unexpected_fact_ids: unexpectedIds.filter(loggable).slice(0, 20),
+                  unknown_fact_id_count: unexpectedIds.filter(id => !loggable(id)).length,
+                  duplicate_fact_ids: duplicateIds.filter(loggable).slice(0, 20)
+                }));
+              }
               if (!(error instanceof LlmError) || !error.repairable || attempt > 0) throw error;
               repair = error.message;
             }

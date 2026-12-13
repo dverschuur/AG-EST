@@ -38,15 +38,14 @@ export interface Candidate {
   audiencia: number;
   enfoque_audiencia: { campo: string; valor: string } | null;
   evaluaciones: { criterio_id: string; nota: 0 | 1 | 2 }[];
-  justificacion_estrategica: { fact_ids: string[] };
   brief: {
     tipo_pieza: "imagen_unica";
     formato: "1:1" | "4:5";
     tema: number;
     cta: keyof typeof callsToAction;
-    fact_ids: string[];
+    fact_ids_opcionales: string[];
   };
-  correcciones: { posicion: number; campos: (typeof correctionFields)[number][]; fact_ids: string[] }[];
+  correcciones: { posicion: number; campos: (typeof correctionFields)[number][] }[];
 }
 
 export interface ModelOutput {
@@ -56,7 +55,7 @@ export interface ModelOutput {
   ideas: Candidate[];
 }
 
-const schemaWithIndices = (objective: object, audience: object, topic: object) => object({
+const schemaWithIndices = (objective: object, audience: object, topic: object, formats: readonly string[]) => object({
   status: choice(["completed", "needs_info"]),
   missing_info: list(text),
   objetivos_pertinentes: list(objective),
@@ -67,24 +66,24 @@ const schemaWithIndices = (objective: object, audience: object, topic: object) =
     audiencia: audience,
     enfoque_audiencia: { anyOf: [object({ campo: text, valor: text }), { type: "null" }] },
     evaluaciones: list(object({ criterio_id: text, nota: choice([0, 1, 2]) })),
-    justificacion_estrategica: object({ fact_ids: list(text) }),
     brief: object({
       tipo_pieza: choice(["imagen_unica"]),
-      formato: choice(["1:1", "4:5"]),
+      formato: choice(formats),
       tema: topic,
       cta: choice(Object.keys(callsToAction)),
-      fact_ids: list(text)
+      fact_ids_opcionales: list(text)
     }),
     correcciones: list(object({
       posicion: index,
-      campos: list(choice(correctionFields)),
-      fact_ids: list(text)
+      campos: list(choice(correctionFields))
     }))
   }))
 });
 
-export const strategySchema = schemaWithIndices(index, index, index);
+const formats = ["1:1", "4:5"];
+export const strategySchema = schemaWithIndices(index, index, index, formats);
 
-export function authorizedStrategySchema(objectiveIndices: number[], audienceIndices: number[], topicIndices: number[]) {
-  return schemaWithIndices(choice(objectiveIndices), choice(audienceIndices), choice(topicIndices));
+export function authorizedStrategySchema(objectiveIndices: number[], audienceIndices: number[], topicIndices: number[],
+  format?: Candidate["brief"]["formato"]) {
+  return schemaWithIndices(choice(objectiveIndices), choice(audienceIndices), choice(topicIndices), format ? [format] : formats);
 }

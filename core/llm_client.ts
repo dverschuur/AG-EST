@@ -9,14 +9,21 @@ const promptFile = "prompts/system_strategist.md";
 const maxGenerationMs = 25_000;
 const ajv = new Ajv2020({ ownProperties: true });
 
-export const PROMPT_VERSION = "EST-P1";
+export const PROMPT_VERSION = "EST-P2";
+
+export interface ValidationIssue {
+  field: string;
+  unexpectedIds?: string[];
+  duplicateIds?: string[];
+}
 
 export class LlmError extends Error {
   constructor(
     readonly code: "LLM_ERROR" | "TIMEOUT",
     message: string,
     readonly retryable: boolean,
-    readonly repairable = false
+    readonly repairable = false,
+    readonly issue?: ValidationIssue
   ) {
     super(message);
   }
@@ -47,8 +54,8 @@ async function readPrompt(): Promise<string> {
   }
 }
 
-function invalidOutput(): LlmError {
-  return new LlmError("LLM_ERROR", "El modelo no devolvió el JSON estratégico requerido.", true, true);
+function invalidOutput(field = "choices[0].message.content"): LlmError {
+  return new LlmError("LLM_ERROR", `El modelo no devolvió el JSON estratégico requerido en ${field}.`, true, true, { field });
 }
 
 function providerError(status: number): LlmError {
@@ -75,7 +82,7 @@ export async function createStructuredClient<T>(schema: object, providerSchema =
     throw new LlmError("LLM_ERROR", "No se pudo leer la plantilla del estratega.", false);
   }
 
-  return async (userData: object): Promise<T> => {
+  return async (userData: object, captureId: (id: string) => void): Promise<T> => {
     try {
       signal.throwIfAborted();
       const response = await fetch(endpoints[provider], {
@@ -101,12 +108,13 @@ export async function createStructuredClient<T>(schema: object, providerSchema =
       signal.throwIfAborted();
       try {
         const payload = JSON.parse(body);
+        if (typeof payload?.id === "string" && /^[\w-]{1,120}$/u.test(payload.id)) captureId(payload.id);
         if (typeof payload?.error?.code === "number") throw providerError(payload.error.code);
         const choice = payload?.choices?.[0];
         if (choice?.finish_reason !== "stop" || choice.message?.refusal ||
             typeof choice.message?.content !== "string") throw invalidOutput();
         const output: unknown = JSON.parse(choice.message.content);
-        if (!validate(output)) throw invalidOutput();
+        if (!validate(output)) throw invalidOutput(validate.errors?.[0]?.instancePath || "output");
         return output;
       } catch (error) {
         throw error instanceof LlmError ? error : invalidOutput();
